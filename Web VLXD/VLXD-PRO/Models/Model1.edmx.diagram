@@ -1,0 +1,67 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="a8e0b6d92e5c464c8c0df1b8b7e2a9d1" Name="Diagram1" ZoomLevel="59">
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.BienDongTonKho" Width="1.8" PointX="8.5" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.BienTheSanPham" Width="1.8" PointX="5.75" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.ChiTietDoiTra" Width="1.8" PointX="20.25" PointY="12.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.ChiTietDonHang" Width="1.8" PointX="14.25" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.ChiTietPhieuNhap" Width="1.8" PointX="8.5" PointY="10.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.DanhGia" Width="1.8" PointX="14.25" PointY="12.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.DanhMuc" Width="1.8" PointX="0.75" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.DoiTra" Width="1.8" PointX="17.5" PointY="12.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.DonHang" Width="1.8" PointX="11.5" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.GiaBan" Width="1.8" PointX="0.75" PointY="5.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.GiaoHang" Width="1.8" PointX="11.5" PointY="6.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.KhachHang" Width="1.8" PointX="17.5" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.KhuyenMai" Width="1.8" PointX="5.75" PointY="5.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.NhaCungCap" Width="1.8" PointX="0.75" PointY="10.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.NhaCungCap_SanPham" Width="1.8" PointX="3.0" PointY="10.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.NhanVien" Width="1.8" PointX="17.5" PointY="6.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.PhieuNhap" Width="1.8" PointX="5.75" PointY="10.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.PhuongTien" Width="1.8" PointX="14.25" PointY="6.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.QuyDoiDonVi" Width="1.8" PointX="3.0" PointY="6.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.SanPham" Width="1.8" PointX="3.0" PointY="1.0" IsExpanded="true" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.TaiKhoan" Width="1.8" PointX="20.25" PointY="4.0" IsExpanded="false" />
+        <EntityTypeShape EntityType="QL_CUA_HANG_VLXDModel.ThanhToan" Width="1.8" PointX="11.5" PointY="12.0" IsExpanded="true" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_BienDongTonKho_BienThe" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_BienDongTonKho_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_BienTheSanPham_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDH_BienThe" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDT_BienThe" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTPN_BienThe" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDT_DoiTra" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDT_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDH_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTDH_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTPN_PhieuNhap" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_CTPN_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DanhGia_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DanhGia_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DanhGia_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_SanPham_DanhMuc" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DoiTra_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DoiTra_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DonHang_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_DonHang_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_GiaoHang_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_ThanhToan_DonHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_GiaBan_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_GiaoHang_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_GiaoHang_PhuongTien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_TaiKhoan_KhachHang" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_NCCSP_NhaCungCap" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_PhieuNhap_NCC" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_NCCSP_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_PhieuNhap_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_TaiKhoan_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_ThanhToan_NhanVien" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.FK_QDDV_SanPham" ManuallyRouted="false" />
+        <AssociationConnector Association="QL_CUA_HANG_VLXDModel.SanPham_KhuyenMai" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

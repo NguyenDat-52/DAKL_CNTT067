@@ -1,0 +1,236 @@
+﻿@model VLXD_PRO.Models.RegisterViewModel
+@{
+    ViewBag.Title = "Đăng ký tài khoản Khách hàng - VLXD-PRO";
+}
+
+<div class="container py-4 py-md-5 my-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+            <div class="auth-split-wrapper">
+                <div class="row g-0">
+                    <!-- Left Column: Brand Visual Panel (Desktop) -->
+                    <div class="col-lg-5 d-none d-lg-block">
+                        <div class="auth-brand-panel" style="background-image: linear-gradient(160deg, rgba(15, 23, 42, 0.45) 0%, rgba(30, 41, 59, 0.75) 50%, rgba(15, 23, 42, 0.90) 100%), url('@Url.Content("~/Content/images/auth-vlxd.webp")');">
+                            <div>
+                                <a href="@Url.Action("Index", "Home")" class="vlxd-logo mb-3 d-inline-flex align-items-center gap-2">
+                                    <i class="fa-solid fa-trowel-bricks text-warning fs-4"></i>
+                                    <span class="fs-4 text-white font-black">VLXD-PRO</span>
+                                    <span class="badge-pro ms-1">PRO</span>
+                                </a>
+                                <p class="small text-light opacity-90 mb-4 lh-base">Đăng ký tài khoản để trải nghiệm dịch vụ mua vật liệu xây dựng chuyên nghiệp.</p>
+
+                                <h6 class="fw-bold text-white text-uppercase tracking-wider extra-small mb-3" style="letter-spacing: 1.2px;">Dành riêng cho khách hàng:</h6>
+
+                                <ul class="auth-feature-list">
+                                    <li>
+                                        <div class="auth-feature-icon">
+                                            <i class="fa-solid fa-truck-fast"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="d-block text-white">Theo dõi đơn hàng thời gian thực</strong>
+                                            <span class="small opacity-85">Cập nhật chính xác vị trí xe giao xi măng, cát đá tới công trình.</span>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="auth-feature-icon">
+                                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="d-block text-white">Quản lý hóa đơn & Công nợ</strong>
+                                            <span class="small opacity-85">Tra cứu nhanh lịch sử mua hàng, phiếu xuất kho và công nợ.</span>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="auth-feature-icon">
+                                            <i class="fa-solid fa-gift"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="d-block text-white">Ưu đãi dành riêng cho nhà thầu</strong>
+                                            <span class="small opacity-85">Tích điểm đổi quà và hưởng giá sỉ trực tiếp từ đại lý.</span>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="p-3 rounded-3" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); backdrop-filter: blur(8px);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="fa-solid fa-shield-halved text-warning fs-3"></i>
+                                    <div>
+                                        <div class="extra-small text-light opacity-75">Bảo mật thông tin tuyệt đối</div>
+                                        <strong class="text-white fs-6">Mã hóa mật khẩu chuẩn Bcrypt (Salt & Work Factor)</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Registration Form -->
+                    <div class="col-lg-7">
+                        <!-- Mobile Banner with Image -->
+                        <div class="d-lg-none auth-mobile-header-banner" style="background-image: linear-gradient(160deg, rgba(15, 23, 42, 0.65) 0%, rgba(30, 41, 59, 0.85) 100%), url('@Url.Content("~/Content/images/auth-vlxd.webp")');">
+                            <a href="@Url.Action("Index", "Home")" class="vlxd-logo text-white d-inline-flex align-items-center gap-2 mb-2">
+                                <i class="fa-solid fa-trowel-bricks text-warning fs-3"></i>
+                                <span class="fs-4 font-black">VLXD-PRO</span>
+                                <span class="badge-pro ms-1">PRO</span>
+                            </a>
+                            <p class="small text-light opacity-90 mb-0">Tạo tài khoản Khách hàng VLXD-PRO</p>
+                        </div>
+
+                        <div class="auth-form-card">
+                            <div class="text-center text-lg-start mb-4">
+                                <h3 class="fw-extrabold text-dark mb-1 fs-3">Đăng Ký Tài Khoản</h3>
+                                <p class="text-muted small">Tạo tài khoản mới để theo dõi đơn hàng và ưu đãi công trình</p>
+                            </div>
+
+                            @using (Html.BeginForm("Register", "Account", FormMethod.Post, new { role = "form" }))
+                            {
+                                @Html.AntiForgeryToken()
+
+                                if (!ViewData.ModelState.IsValid)
+                                {
+                                    <div class="alert alert-danger p-3 mb-4 rounded-3 small border-0 shadow-sm d-flex align-items-start gap-2 w-100" role="alert">
+                                        <i class="fa-solid fa-circle-exclamation fs-5 flex-shrink-0 text-danger mt-1"></i>
+                                        <div class="flex-grow-1">
+                                            <strong class="d-block mb-1 text-danger">Thông tin chưa hợp lệ:</strong>
+                                            @Html.ValidationSummary(false, "", new { @class = "mb-0 fw-medium" })
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="mb-3">
+                                    <label class="auth-form-label">
+                                        <i class="fa-solid fa-id-card text-orange"></i> Họ và tên người đặt hàng
+                                    </label>
+                                    <div class="auth-input-group">
+                                        <i class="fa-solid fa-user auth-input-icon"></i>
+                                        @Html.TextBoxFor(m => m.HoTen, new { @class = "form-control", placeholder = "Ví dụ: Nguyễn Văn A", required = "required" })
+                                    </div>
+                                    @Html.ValidationMessageFor(m => m.HoTen, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="auth-form-label">
+                                            <i class="fa-solid fa-at text-orange"></i> Tên đăng nhập
+                                        </label>
+                                        <div class="auth-input-group">
+                                            <i class="fa-solid fa-user-gear auth-input-icon"></i>
+                                            @Html.TextBoxFor(m => m.TenDangNhap, new { @class = "form-control", placeholder = "khachhang01", required = "required" })
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.TenDangNhap, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="auth-form-label">
+                                            <i class="fa-solid fa-phone text-orange"></i> Số điện thoại <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="auth-input-group">
+                                            <i class="fa-solid fa-mobile-button auth-input-icon"></i>
+                                            @Html.TextBoxFor(m => m.SoDienThoai, new {
+                                                @class = "form-control phone-input",
+                                                placeholder = "Ví dụ: 0908123456",
+                                                required = "required",
+                                                maxlength = "10",
+                                                pattern = "[0-9]{10}",
+                                                inputmode = "numeric",
+                                                autocomplete = "tel",
+                                                title = "Số điện thoại phải gồm đúng 10 chữ số (0-9)"
+                                            })
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="auth-form-label">
+                                        <i class="fa-solid fa-envelope text-orange"></i> Địa chỉ Email
+                                    </label>
+                                    <div class="auth-input-group">
+                                        <i class="fa-solid fa-at auth-input-icon"></i>
+                                        @Html.TextBoxFor(m => m.Email, new { @class = "form-control", placeholder = "email@domain.com", type = "email", required = "required" })
+                                    </div>
+                                    @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="auth-form-label">
+                                        <i class="fa-solid fa-location-dot text-orange"></i> Địa chỉ giao hàng / Công trình
+                                    </label>
+                                    <div class="auth-input-group">
+                                        <i class="fa-solid fa-truck-ramp-box auth-input-icon"></i>
+                                        @Html.TextBoxFor(m => m.DiaChi, new { @class = "form-control", placeholder = "Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP", required = "required" })
+                                    </div>
+                                    @Html.ValidationMessageFor(m => m.DiaChi, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="auth-form-label">
+                                            <i class="fa-solid fa-lock text-orange"></i> Mật khẩu
+                                        </label>
+                                        <div class="auth-input-group">
+                                            <i class="fa-solid fa-key auth-input-icon"></i>
+                                            @Html.PasswordFor(m => m.MatKhau, new { @class = "form-control", id = "regPwdInput", placeholder = "Nhập mật khẩu", required = "required" })
+                                            <button class="auth-eye-btn" type="button" id="toggleRegPwdBtn" title="Hiển thị/Ẩn mật khẩu">
+                                                <i class="fa-solid fa-eye" id="regEyeIcon"></i>
+                                            </button>
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.MatKhau, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="auth-form-label">
+                                            <i class="fa-solid fa-shield-check text-orange"></i> Xác nhận mật khẩu
+                                        </label>
+                                        <div class="auth-input-group">
+                                            <i class="fa-solid fa-shield-cat auth-input-icon"></i>
+                                            @Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "form-control", id = "confirmPwdInput", placeholder = "Xác nhận mật khẩu", required = "required" })
+                                            <button class="auth-eye-btn" type="button" id="toggleConfirmPwdBtn" title="Hiển thị/Ẩn mật khẩu">
+                                                <i class="fa-solid fa-eye" id="confirmEyeIcon"></i>
+                                            </button>
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.XacNhanMatKhau, "", new { @class = "text-danger extra-small mt-1 d-block fw-medium" })
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-vlxd-orange btn-lg w-100 fw-bold shadow-sm py-3 mb-3" style="border-radius: 12px; font-size: 1rem;">
+                                    <i class="fa-solid fa-user-plus me-2"></i> Đăng Ký Tài Khoản Khách Hàng
+                                </button>
+                            }
+
+                            <div class="p-3 rounded-3 text-center mt-4" style="background: #F8FAFC; border: 1px dashed #CBD5E1;">
+                                <span class="text-muted small">Đã có tài khoản VLXD-PRO?</span>
+                                <a href="@Url.Action("Login", "Account")" class="fw-bold text-decoration-none ms-1" style="color: var(--vlxd-primary);">
+                                    Đăng nhập ngay <i class="fa-solid fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function setupPasswordToggle(btnId, inputId, iconId) {
+            const btn = document.getElementById(btnId);
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+
+            if (btn && input && icon) {
+                btn.addEventListener('click', function () {
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.className = 'fa-solid fa-eye-slash';
+                    } else {
+                        input.type = 'password';
+                        icon.className = 'fa-solid fa-eye';
+                    }
+                });
+            }
+        }
+
+        setupPasswordToggle('toggleRegPwdBtn', 'regPwdInput', 'regEyeIcon');
+        setupPasswordToggle('toggleConfirmPwdBtn', 'confirmPwdInput', 'confirmEyeIcon');
+    });
+</script>

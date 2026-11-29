@@ -1,0 +1,232 @@
+﻿@model List<VLXD_PRO.Models.DonHang>
+@{
+    ViewBag.Title = "Quản lý Đơn hàng VLXD";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var stockDict = ViewBag.StockStatusDict as Dictionary<int, VLXD_PRO.Models.OrderStockCheckResult>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-cart-flatbed text-warning me-2"></i>Quản lý Đơn hàng Vật liệu</h3>
+        <p class="text-muted mb-0 small">Theo dõi, duyệt đơn, điều xe giao hàng và cập nhật trạng thái đơn hàng công trình.</p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Search & Status Filter -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        @Html.Partial("_TimeFilterToolbar")
+        @using (Html.BeginForm("Index", "OrderManager", FormMethod.Get, new { @class = "row g-2 align-items-center" }))
+        {
+            <input type="hidden" name="timeFilter" value="@(ViewBag.TimeFilter ?? "all")" />
+            <div class="col-md-3">
+                <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control" placeholder="Mã đơn / Người nhận / SĐT..." />
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="Chờ Admin đặt thêm hàng" @(ViewBag.CurrentStatus == "Chờ Admin đặt thêm hàng" ? "selected" : "")>Chờ Admin đặt thêm hàng (Vượt tồn kho)</option>
+                    <option value="Chờ xác nhận" @(ViewBag.CurrentStatus == "Chờ xác nhận" ? "selected" : "")>Chờ xác nhận</option>
+                    <option value="Đã xác nhận" @(ViewBag.CurrentStatus == "Đã xác nhận" ? "selected" : "")>Đã xác nhận</option>
+                    <option value="Đang soạn hàng" @(ViewBag.CurrentStatus == "Đang soạn hàng" ? "selected" : "")>Đang soạn hàng</option>
+                    <option value="Chờ nhận đơn" @(ViewBag.CurrentStatus == "Chờ nhận đơn" ? "selected" : "")>Chờ nhận đơn</option>
+                    <option value="Đang giao" @(ViewBag.CurrentStatus == "Đang giao" ? "selected" : "")>Đang giao</option>
+                    <option value="Đã giao" @(ViewBag.CurrentStatus == "Đã giao" ? "selected" : "")>Đã giao</option>
+                    <option value="Hoàn thành" @(ViewBag.CurrentStatus == "Hoàn thành" ? "selected" : "")>Hoàn thành</option>
+                    <option value="Khiếu nại" @(ViewBag.CurrentStatus == "Khiếu nại" ? "selected" : "")>Khiếu nại</option>
+                    <option value="Đã hủy" @(ViewBag.CurrentStatus == "Đã hủy" ? "selected" : "")>Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control" title="Từ ngày" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control" title="Đến ngày" />
+            </div>
+            <div class="col-md-2 d-flex flex-column gap-1">
+                <div class="form-check small">
+                    <input type="checkbox" name="henGiaoNgayMai" value="true" class="form-check-input" id="filterTomorrow" @(ViewBag.HenGiaoNgayMai ? "checked" : "") />
+                    <label class="form-check-label fw-bold text-dark" for="filterTomorrow">Hẹn giao mai</label>
+                </div>
+                <div class="d-flex gap-1">
+                    <button type="submit" class="btn btn-dark btn-sm w-100 fw-bold">Lọc đơn</button>
+                    <a href="@Url.Action("Index", "OrderManager")" class="btn btn-outline-secondary btn-sm" title="Đặt lại">Reset</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Orders List Table -->
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Ngày đặt</th>
+                    <th>Người nhận & SĐT</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Thanh toán & Thu tiền</th>
+                    <th class="text-center">Trạng thái đơn</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">Không tìm thấy đơn hàng nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var o in Model)
+                    {
+                        string badgeClass = "bg-secondary";
+                        string badgeStyle = "";
+                        if (o.TrangThai == "Chờ Admin đặt thêm hàng") { badgeClass = "text-white"; badgeStyle = "background-color: #6f42c1;"; }
+                        else if (o.TrangThai == "Chờ xác nhận") { badgeClass = "bg-warning text-dark"; }
+                        else if (o.TrangThai == "Đã xác nhận") { badgeClass = "bg-info text-dark"; }
+                        else if (o.TrangThai == "Đang soạn hàng") { badgeClass = "bg-secondary text-white"; }
+                        else if (o.TrangThai == "Đã bàn giao vận chuyển") { badgeClass = "bg-info text-white"; }
+                        else if (o.TrangThai == "Shipper đã nhận hàng" || o.TrangThai == "Chờ nhận đơn") { badgeClass = "bg-primary text-white"; }
+                        else if (o.TrangThai == "Đang giao" || o.TrangThai == "Đang giao hàng") { badgeClass = "bg-primary text-white"; }
+                        else if (o.TrangThai == "Đã tới nơi") { badgeClass = "bg-warning text-dark"; }
+                        else if (o.TrangThai == "Đã giao" || o.TrangThai == "Hoàn thành") { badgeClass = "bg-success text-white"; }
+                        else if (o.TrangThai == "Đã đối soát xong") { badgeClass = "bg-success text-white"; }
+                        else if (o.TrangThai == "Khiếu nại") { badgeClass = "bg-danger text-white"; }
+                        else if (o.TrangThai == "Đã hủy") { badgeClass = "bg-dark text-white"; }
+
+                        var tt = o.ThanhToans != null ? o.ThanhToans.OrderByDescending(t => t.MaThanhToan).FirstOrDefault() : null;
+                        bool isPaid = tt != null && tt.TrangThai == "Đã thanh toán";
+                        var collector = tt?.NhanVien ?? o.NhanVien;
+
+                        VLXD_PRO.Models.OrderStockCheckResult stockInfo = null;
+                        if ((o.TrangThai == "Chờ xác nhận" || o.TrangThai == "Chờ Admin đặt thêm hàng") && stockDict != null && stockDict.ContainsKey(o.MaDonHang))
+                        {
+                            stockInfo = stockDict[o.MaDonHang];
+                        }
+
+                        <tr>
+                            <td>
+                                <strong class="text-dark">#@o.MaDonHang</strong>
+                                @if (o.HenGiaoNgayMai)
+                                {
+                                    <span class="badge bg-warning text-dark d-block extra-small mt-1" style="font-size: 0.72rem;">
+                                        <i class="fa-solid fa-calendar-day me-1"></i>Hẹn giao mai
+                                    </span>
+                                }
+                            </td>
+                            <td><small class="text-muted">@o.NgayDat.ToString("dd/MM/yyyy HH:mm")</small></td>
+                            <td>
+                                <div class="fw-bold text-dark">@o.NguoiNhan</div>
+                                <small class="text-muted"><i class="fa-solid fa-phone me-1"></i>@o.SoDienThoaiNhan</small>
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold text-danger">@o.TongTien.ToString("N0") đ</div>
+                                @if (o.SoTienDatCoc.HasValue && o.SoTienDatCoc.Value < o.TongTien && o.SoTienDatCoc.Value > 0)
+                                {
+                                    int pct = (o.TongTien > 0) ? (int)Math.Round((o.SoTienDatCoc.Value / o.TongTien) * 100m) : 30;
+                                    <small class="text-primary d-block" style="font-size: 0.75rem;">
+                                        <i class="fa-solid fa-hand-holding-dollar me-1"></i>Cọc @(pct)%: @o.SoTienDatCoc.Value.ToString("N0") đ
+                                    </small>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (isPaid)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success px-2 py-1 small rounded-pill">
+                                        <i class="fa-solid fa-check me-1"></i>Đã thanh toán
+                                    </span>
+                                    if (collector != null)
+                                    {
+                                        <div class="extra-small text-muted mt-1" style="font-size: 0.75rem;">
+                                            <i class="fa-solid fa-user me-1 text-primary"></i>@collector.HoTen
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning px-2 py-1 small rounded-pill">
+                                        <i class="fa-solid fa-clock me-1"></i>Chưa thanh toán
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @badgeClass px-3 py-2 rounded-pill fs-6" style="@badgeStyle">@o.TrangThai</span>
+                                @if (stockInfo != null)
+                                {
+                                    if (stockInfo.IsStockSufficient)
+                                    {
+                                        <div class="mt-1">
+                                            <span class="badge bg-success-subtle text-success border border-success extra-small" style="font-size: 0.75rem;">
+                                                <i class="fa-solid fa-circle-check me-1"></i>Kho đủ hàng
+                                            </span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mt-1">
+                                            <span class="badge bg-danger-subtle text-danger border border-danger extra-small" style="font-size: 0.75rem;">
+                                                <i class="fa-solid fa-triangle-exclamation me-1"></i>Thiếu @stockInfo.MissingItemsCount SP
+                                            </span>
+                                        </div>
+                                    }
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    @if (o.TrangThai == "Chờ xác nhận")
+                                    {
+                                        if (stockInfo != null && stockInfo.IsStockSufficient)
+                                        {
+                                            using (Html.BeginForm("ConfirmOrder", "OrderManager", FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@o.MaDonHang" />
+                                                <button type="submit" class="btn btn-sm btn-primary fw-bold" title="Xác nhận đơn hàng ngay">
+                                                    <i class="fa-solid fa-circle-check me-1"></i> Xác nhận
+                                                </button>
+                                            }
+                                        }
+                                        else if (stockInfo != null && !stockInfo.IsStockSufficient)
+                                        {
+                                            var firstMissing = stockInfo.Items.FirstOrDefault(it => !it.IsSufficient);
+                                            int missingPid = firstMissing != null ? firstMissing.MaSanPham : 0;
+                                            <a href="@Url.Action("Create", "ImportManager", new { productId = missingPid })" class="btn btn-sm btn-danger fw-bold text-white" title="Kho thiếu hàng - Nhập thêm ngay">
+                                                <i class="fa-solid fa-cart-flatbed me-1"></i> Đặt thêm hàng
+                                            </a>
+                                        }
+                                    }
+                                    @if (!isPaid && o.TrangThai != "Đã hủy")
+                                    {
+                                        using (Html.BeginForm("ConfirmPayment", "OrderManager", FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@o.MaDonHang" />
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold" title="Xác nhận thu tiền thành công" onclick="return confirm('Xác nhận đã thu tiền đơn hàng #@o.MaDonHang?');">
+                                                <i class="fa-solid fa-hand-holding-dollar"></i> Thu tiền
+                                            </button>
+                                        }
+                                    }
+                                    <a href="@Url.Action("Detail", "OrderManager", new { id = o.MaDonHang })" class="btn btn-outline-primary btn-sm fw-bold">
+                                        <i class="fa-solid fa-eye me-1"></i> Chi tiết
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

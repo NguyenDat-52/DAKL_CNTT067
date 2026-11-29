@@ -1,0 +1,695 @@
+﻿@model VLXD_PRO.Models.DonHang
+@{
+    ViewBag.Title = "Chi tiết Đơn hàng #" + Model.MaDonHang;
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var thanhToan = ViewBag.ThanhToan as VLXD_PRO.Models.ThanhToan;
+    var giaoHang = ViewBag.GiaoHang as VLXD_PRO.Models.GiaoHang;
+    var stockCheck = ViewBag.StockCheck as VLXD_PRO.Models.OrderStockCheckResult;
+    var logisticsRec = ViewBag.LogisticsRec as VLXD_PRO.Models.VehicleRecommendation;
+}
+
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-file-invoice text-warning me-2"></i>Chi tiết Đơn hàng #@Model.MaDonHang
+            </h3>
+            <p class="text-muted mb-0 small">Ngày đặt: <strong>@Model.NgayDat.ToString("dd/MM/yyyy HH:mm:ss")</strong></p>
+        </div>
+        <div>
+            <a href="@Url.Action("Index", "OrderManager")" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Main Order Details -->
+        <div class="col-lg-8">
+            <!-- Stock Check Card (Part 1.1 & Bulk Orders) -->
+            @if ((Model.TrangThai == "Chờ xác nhận" || Model.TrangThai == "Chờ Admin đặt thêm hàng") && stockCheck != null)
+            {
+                if (Model.TrangThai == "Chờ Admin đặt thêm hàng")
+                {
+                    <div class="alert alert-primary border d-flex align-items-center mb-3 p-3 shadow-sm rounded-3" style="background-color: #f3f0ff; border-color: #6f42c1 !important;">
+                        <i class="fa-solid fa-boxes-packing fs-2 me-3" style="color: #6f42c1;"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1" style="color: #6f42c1;">Đơn Hàng Số Lượng Lớn Cho Công Trình (Vượt Tồn Kho)</h6>
+                            <p class="mb-0 small text-dark">
+                                Đơn hàng đặt vượt tồn kho khả dụng tại cửa hàng. Admin kiểm tra vật liệu còn thiếu và bấm <strong>"Đặt Thêm Hàng (Lập Phiếu Nhập)"</strong> để nhập bổ sung từ nhà máy. Khi kho đủ hàng, nút <strong>Xác Nhận Đơn Hàng</strong> sẽ tự động mở khóa.
+                            </p>
+                        </div>
+                    </div>
+                }
+
+                if (stockCheck.IsStockSufficient)
+                {
+                    <div class="card border-success border-2 shadow-sm mb-4 bg-success-subtle">
+                        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div>
+                                <h5 class="fw-bold text-success mb-1">
+                                    <i class="fa-solid fa-circle-check me-2"></i>Kho đủ hàng sẵn sàng cung ứng!
+                                </h5>
+                                <p class="text-muted mb-0 small">
+                                    Tất cả @stockCheck.TotalItemsCount mặt hàng đều có đủ tồn kho khả dụng để cung cấp cho đơn hàng này.
+                                </p>
+                            </div>
+                            <div>
+                                @using (Html.BeginForm("ConfirmOrder", "OrderManager", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.MaDonHang" />
+                                    <button type="submit" class="btn btn-success fw-bold btn-lg shadow-sm">
+                                        <i class="fa-solid fa-check-double me-1"></i> Xác Nhận Đơn Hàng
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card border-danger border-2 shadow-sm mb-4 bg-danger-subtle">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                <div>
+                                    <h5 class="fw-bold text-danger mb-1">
+                                        <i class="fa-solid fa-triangle-exclamation me-2"></i>Kho chưa đủ hàng (@stockCheck.MissingItemsCount mặt hàng đang thiếu)
+                                    </h5>
+                                    <p class="text-muted mb-0 small">
+                                        Hệ thống tạm khóa nút duyệt đơn cho đến khi hàng được nhập thêm vào kho.
+                                    </p>
+                                </div>
+                                @{
+                                    var firstMissing = stockCheck.Items.FirstOrDefault(i => !i.IsSufficient);
+                                    int missingId = firstMissing != null ? firstMissing.MaSanPham : 0;
+                                    int missingQty = firstMissing != null ? firstMissing.SoLuongThieu : 0;
+                                }
+                                <div>
+                                    <a href="@Url.Action("Create", "ImportManager", new { productId = missingId, requiredQty = missingQty })" class="btn btn-danger fw-bold btn-lg shadow-sm">
+                                        <i class="fa-solid fa-cart-flatbed me-1"></i> Đặt Thêm Hàng (Lập Phiếu Nhập)
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive bg-white rounded border">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light small">
+                                        <tr>
+                                            <th>Sản phẩm thiếu</th>
+                                            <th class="text-center">ĐVT</th>
+                                            <th class="text-center">Số lượng đặt</th>
+                                            <th class="text-center">Tồn kho hiện có</th>
+                                            <th class="text-center text-danger">Số lượng cần nhập thêm</th>
+                                            <th class="text-end">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var mi in stockCheck.Items.Where(i => !i.IsSufficient))
+                                        {
+                                            <tr>
+                                                <td class="fw-bold">@mi.TenSanPham</td>
+                                                <td class="text-center">@mi.DonViTinh</td>
+                                                <td class="text-center fw-bold">@mi.SoLuongYeuCau</td>
+                                                <td class="text-center text-muted">@mi.SoLuongTon @mi.DonViTinhGoc</td>
+                                                <td class="text-center fw-bold text-danger">+@mi.SoLuongThieu @mi.DonViTinhGoc</td>
+                                                <td class="text-end">
+                                                    <a href="@Url.Action("Create", "ImportManager", new { productId = mi.MaSanPham, requiredQty = mi.SoLuongThieu })" class="btn btn-sm btn-outline-danger">
+                                                        <i class="fa-solid fa-plus me-1"></i> Nhập hàng
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- Smart Vehicle & Logistics Recommendation Card (Part 1.4 & Part 3) -->
+            @if (logisticsRec != null)
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">
+                            <i class="fa-solid fa-truck-ramp-box me-2 text-warning"></i>Điều Phối & Đề Xuất Phương Tiện Giao Hàng
+                        </h5>
+                        <span class="badge @logisticsRec.BadgeClass fs-6 px-3 py-1">
+                            <i class="fa-solid fa-truck-moving me-1"></i>@logisticsRec.RecommendedVehicleType
+                        </span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-4 border-end">
+                                <div class="text-muted small">Ước tính tải trọng:</div>
+                                <div class="fs-4 fw-bold text-dark">@logisticsRec.TotalWeightKg kg</div>
+                                <div class="text-muted small mt-1">Ước tính thể tích: ~@logisticsRec.EstimatedVolumeM3 m³</div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="fw-bold text-dark mb-1">
+                                    <i class="fa-solid fa-lightbulb text-warning me-1"></i>Khuyến nghị vận hành:
+                                </div>
+                                <p class="text-muted small mb-2">@logisticsRec.RecommendationReason</p>
+                                @if (logisticsRec.CanBundle)
+                                {
+                                    <div class="alert alert-info py-2 px-3 small rounded-3 mb-0">
+                                        <i class="fa-solid fa-boxes-packing text-primary me-1"></i><strong>@logisticsRec.BundleSuggestion</strong>
+                                    </div>
+                                }
+                                @if (giaoHang != null && giaoHang.PhuongTien != null)
+                                {
+                                    <div class="mt-2 small">
+                                        <strong>Phương tiện phân bổ:</strong> 
+                                        <span class="badge bg-secondary">@giaoHang.PhuongTien.TenPhuongTien (@giaoHang.PhuongTien.BienSo)</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Customer & Shipping Summary Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-user me-2 text-warning"></i>Thông tin Người nhận & Công trình</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <p class="mb-1 text-muted small">Họ và tên người nhận:</p>
+                            <h6 class="fw-bold text-dark">@Model.NguoiNhan</h6>
+                            <p class="mb-1 text-muted small mt-2">Số điện thoại:</p>
+                            <h6 class="fw-bold text-dark"><i class="fa-solid fa-phone me-1 text-primary"></i>@Model.SoDienThoaiNhan</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1 text-muted small">Địa chỉ công trình giao nhận:</p>
+                            <h6 class="fw-bold text-dark"><i class="fa-solid fa-location-dot me-1 text-danger"></i>@Model.DiaChiGiao</h6>
+                            
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <div>
+                                    <p class="mb-1 text-muted small">Khu vực & Cước vận chuyển:</p>
+                                    <h6 class="fw-bold text-dark mb-0">
+                                        <span class="badge bg-warning text-dark me-2">@(Model.KhuVucGiaoHang ?? "Nội thành")</span>
+                                        <span class="text-danger">@((Model.PhiVanChuyen ?? 0) > 0 ? (Model.PhiVanChuyen ?? 0).ToString("N0") + " đ" : "Miễn phí cước")</span>
+                                        <span class="badge bg-light text-secondary border small ms-1">@(!string.IsNullOrEmpty(Model.QuyCachTinhPhi) ? Model.QuyCachTinhPhi : "KhuVuc")</span>
+                                    </h6>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#shippingFeeModal" title="Tính lại cước theo km, khối lượng hoặc phương tiện">
+                                    <i class="fa-solid fa-calculator me-1"></i>Đổi cước
+                                </button>
+                            </div>
+
+                            <div class="mt-2 pt-2 border-top">
+                                @if (Model.HenGiaoNgayMai)
+                                {
+                                    <div class="alert alert-warning py-1 px-2 mb-0 small rounded-2 d-flex align-items-center justify-content-between">
+                                        <span><i class="fa-solid fa-calendar-day text-warning me-1"></i><strong>Hẹn giao ngày mai:</strong> @(Model.NgayHenGiao?.ToString("dd/MM/yyyy") ?? DateTime.Today.AddDays(1).ToString("dd/MM/yyyy"))</span>
+                                        <span class="badge bg-warning text-dark">Ưu tiên</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    using (Html.BeginForm("SetTomorrowDelivery", "OrderManager", FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@Model.MaDonHang" />
+                                        <button type="submit" class="btn btn-outline-warning btn-sm text-dark fw-bold py-1">
+                                            <i class="fa-solid fa-calendar-plus me-1"></i>+ Đặt hẹn giao ngày mai
+                                        </button>
+                                    }
+                                }
+                            </div>
+
+                            <p class="mb-1 text-muted small mt-2">Ghi chú từ khách hàng:</p>
+                            <p class="mb-0 text-muted fst-italic">@(string.IsNullOrEmpty(Model.GhiChu) ? "Không có ghi chú" : Model.GhiChu)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Itemized Table -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-cubes me-2 text-warning"></i>Danh sách Vật liệu đặt mua</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Vật liệu</th>
+                                <th class="text-center">ĐVT</th>
+                                <th class="text-center">Số lượng</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int idx = 1; }
+                            @foreach (var c in Model.ChiTietDonHangs)
+                            {
+                                decimal subtotal = c.SoLuong * c.DonGia;
+                                <tr>
+                                    <td>@idx</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="@(c.SanPham != null && !string.IsNullOrEmpty(c.SanPham.HinhAnh) ? c.SanPham.HinhAnh : "./Content/images/products/no-image.jpg")" class="rounded me-2 border shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                                            <div>
+                                                <span class="fw-bold text-dark">@(c.SanPham != null ? c.SanPham.TenSanPham : "SP #" + c.MaSanPham)</span>
+                                                @if (!string.IsNullOrEmpty(c.TenBienThe))
+                                                {
+                                                    <span class="badge bg-warning text-dark small ms-1" style="font-size: 0.72rem;">
+                                                        <i class="fa-solid fa-layer-group me-1"></i>@c.TenBienThe
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center"><span class="badge bg-light text-dark border">@(!string.IsNullOrEmpty(c.DonViTinh) ? c.DonViTinh : (c.SanPham != null ? c.SanPham.DonViTinh : "Bộ"))</span></td>
+                                    <td class="text-center fw-bold fs-6">@c.SoLuong</td>
+                                    <td class="text-end">@c.DonGia.ToString("N0") đ</td>
+                                    <td class="text-end fw-bold text-danger">@subtotal.ToString("N0") đ</td>
+                                </tr>
+                                idx++;
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="5" class="text-end text-muted">Tạm tính tiền hàng:</td>
+                                <td class="text-end fw-bold text-dark">@((Model.TongTien - (Model.PhiVanChuyen ?? 0)).ToString("N0")) đ</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end text-muted">Cước vận chuyển xe tải (@(Model.KhuVucGiaoHang ?? "Nội thành")):</td>
+                                <td class="text-end fw-bold text-primary">@((Model.PhiVanChuyen ?? 0) > 0 ? (Model.PhiVanChuyen ?? 0).ToString("N0") + " đ" : "Miễn phí (0 đ)")</td>
+                            </tr>
+                            <tr class="table-warning">
+                                <td colspan="5" class="text-end fw-bold fs-6">Tổng cộng đơn hàng:</td>
+                                <td class="text-end fw-bold text-danger fs-5">@Model.TongTien.ToString("N0") đ</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    </div>
+                    @if (VLXD_PRO.Models.OrderStatusRules.CanCustomerModifyOrCancel(Model.TrangThai, giaoHang?.TrangThai))
+                    {
+                        <div class="mt-3 text-end">
+                            <button type="button" class="btn btn-outline-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#adminAdjustOrderModal">
+                                <i class="fa-solid fa-pen-to-square me-1"></i>Điều chỉnh số lượng vật liệu
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Actions & Status Panel -->
+        <div class="col-lg-4">
+            <!-- Update Status Box -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-list-check me-2 text-warning"></i>Cập nhật Trạng thái</h5>
+                </div>
+                <div class="card-body p-4">
+                    @using (Html.BeginForm("UpdateStatus", "OrderManager", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.MaDonHang" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Trạng thái hiện tại:</label>
+                            <div>
+                                @{
+                                    string bClass = "bg-secondary";
+                                    string bStyle = "";
+                                    if (Model.TrangThai == "Chờ Admin đặt thêm hàng") { bClass = "text-white"; bStyle = "background-color: #6f42c1;"; }
+                                    else if (Model.TrangThai == "Chờ xác nhận") { bClass = "bg-warning text-dark"; }
+                                    else if (Model.TrangThai == "Đã xác nhận") { bClass = "bg-info text-dark"; }
+                                    else if (Model.TrangThai == "Đang soạn hàng") { bClass = "bg-secondary text-white"; }
+                                    else if (Model.TrangThai == "Chờ nhận đơn") { bClass = "bg-primary text-white"; }
+                                    else if (Model.TrangThai == "Đang giao") { bClass = "bg-primary text-white"; }
+                                    else if (Model.TrangThai == "Đã giao" || Model.TrangThai == "Hoàn thành") { bClass = "bg-success text-white"; }
+                                    else if (Model.TrangThai == "Khiếu nại" || Model.TrangThai == "Giao thất bại") { bClass = "bg-danger text-white"; }
+                                    else if (Model.TrangThai == "Chờ giao lại") { bClass = "bg-warning text-dark"; }
+                                    else if (Model.TrangThai == "Đã hủy") { bClass = "bg-dark text-white"; }
+                                }
+                                <span class="badge @bClass fs-6 px-3 py-2 rounded-pill" style="@bStyle">@Model.TrangThai</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Chuyển sang trạng thái mới:</label>
+                            @{
+                                bool hasAssignedShipper = giaoHang != null && giaoHang.MaNhanVienGiao.HasValue && giaoHang.MaNhanVienGiao.Value > 0;
+                            }
+                            <select name="newStatus" class="form-select form-select-lg" id="detailNewStatusSelect">
+                                <option value="Chờ Admin đặt thêm hàng" @(Model.TrangThai == "Chờ Admin đặt thêm hàng" ? "selected" : "")>0. Chờ Admin đặt thêm hàng (Vượt tồn kho)</option>
+                                <option value="Chờ xác nhận" @(Model.TrangThai == "Chờ xác nhận" ? "selected" : "")>1. Chờ xác nhận (Kiểm tra kho)</option>
+                                <option value="Đã xác nhận" @(Model.TrangThai == "Đã xác nhận" ? "selected" : "")>2. Đã xác nhận (Đủ hàng)</option>
+                                <option value="Đang soạn hàng" @(Model.TrangThai == "Đang soạn hàng" ? "selected" : "")>3. Đang soạn hàng</option>
+                                <option value="Chờ nhận đơn" @(Model.TrangThai == "Chờ nhận đơn" ? "selected" : "")>4. Chờ nhận đơn (Chờ Shipper)</option>
+                                @if (hasAssignedShipper)
+                                {
+                                    <option value="Đang giao" @(Model.TrangThai == "Đang giao" ? "selected" : "")>5. Đang giao (Đang chở)</option>
+                                    <option value="Đã giao" @(Model.TrangThai == "Đã giao" ? "selected" : "")>6. Đã giao (Trừ kho thực tế)</option>
+                                    <option value="Hoàn thành" @(Model.TrangThai == "Hoàn thành" ? "selected" : "")>7. Hoàn thành (Thu đủ tiền)</option>
+                                }
+                                else
+                                {
+                                    <option value="Đang giao" disabled class="text-muted">5. Đang giao (Khóa - Chờ shipper nhận đơn)</option>
+                                    <option value="Đã giao" disabled class="text-muted">6. Đã giao (Khóa - Chờ shipper nhận đơn)</option>
+                                    <option value="Hoàn thành" disabled class="text-muted">7. Hoàn thành (Khóa - Chờ shipper nhận đơn)</option>
+                                }
+                                <option value="Chờ giao lại" @(Model.TrangThai == "Chờ giao lại" ? "selected" : "")>8. Chờ giao lại (Sự cố tạm hoãn)</option>
+                                <option value="Giao thất bại" @(Model.TrangThai == "Giao thất bại" ? "selected" : "")>9. Giao thất bại (Hoàn tồn / Xử lý)</option>
+                                <option value="Khiếu nại" @(Model.TrangThai == "Khiếu nại" ? "selected" : "")>10. Khiếu nại từ khách</option>
+                                <option value="Đã hủy" @(Model.TrangThai == "Đã hủy" ? "selected" : "")>11. Đã hủy đơn hàng</option>
+                            </select>
+                            @if (!hasAssignedShipper)
+                            {
+                                <div class="alert alert-warning py-2 px-3 small mt-2 mb-0">
+                                    <i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>
+                                    <strong>Ràng buộc giao hàng:</strong> Đơn hàng chưa có shipper nhận, không thể bắt đầu vận chuyển. Vui lòng gán tài xế tại mục điều phối hoặc chờ Shipper nhận đơn từ Order Pool.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="alert alert-light border small text-muted mb-3 py-2">
+                            <i class="fa-solid fa-shield-halved text-success me-1"></i>
+                            <strong>Quy tắc trừ kho nghiêm ngặt:</strong> Tồn kho chỉ được trừ khi trạng thái là <strong>'Đã giao'</strong> hoặc <strong>'Hoàn thành'</strong>.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Ghi chú điều xe / giao hàng:</label>
+                            <textarea name="ghiChu" class="form-control" rows="3" placeholder="Ví dụ: Xe tải biển số 51C-12345 đang chở cát đến công trình...">@(giaoHang != null ? giaoHang.GhiChu : "")</textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-warning w-100 fw-bold btn-lg shadow-sm">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Lưu trạng thái mới
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Payment & Logistics Box -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-credit-card me-2 text-warning"></i>Thanh toán & Thu tiền</h5>
+                </div>
+                <div class="card-body p-4">
+                    <p class="mb-1 small text-muted">Phương thức thanh toán:</p>
+                    <p class="fw-bold text-dark fs-6"><i class="fa-solid fa-money-bill-wave text-success me-1"></i>@(thanhToan != null ? thanhToan.PhuongThuc : "Tiền mặt")</p>
+
+                    @if (Model.SoTienDatCoc.HasValue && Model.SoTienDatCoc.Value < Model.TongTien && Model.SoTienDatCoc.Value > 0)
+                    {
+                        int percentCalc = (Model.TongTien > 0) ? (int)Math.Round((Model.SoTienDatCoc.Value / Model.TongTien) * 100m) : 30;
+                        <div class="p-3 bg-warning-subtle border border-warning rounded mb-3">
+                            <div class="fw-bold text-dark small mb-1"><i class="fa-solid fa-receipt me-1 text-warning"></i>Đơn hàng áp dụng chính sách Đặt cọc @(percentCalc)%:</div>
+                            <div class="d-flex justify-content-between small">
+                                <span>Tiền cọc (@(percentCalc)%):</span>
+                                <strong class="text-danger">@Model.SoTienDatCoc.Value.ToString("N0") đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between small mt-1">
+                                <span>Còn lại thu khi giao (COD):</span>
+                                <strong class="text-primary">@((Model.TongTien - Model.SoTienDatCoc.Value).ToString("N0")) đ</strong>
+                            </div>
+                        </div>
+                    }
+
+                    <p class="mb-1 small text-muted">Trạng thái thanh toán:</p>
+                    <div class="mb-3">
+                        @if (thanhToan != null && thanhToan.TrangThai == "Đã thanh toán")
+                        {
+                            <span class="badge bg-success fs-6 px-3 py-2 rounded-pill">
+                                <i class="fa-solid fa-circle-check me-1"></i>Đã thanh toán
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">
+                                <i class="fa-solid fa-clock me-1"></i>@(thanhToan != null ? thanhToan.TrangThai : "Chưa thanh toán")
+                            </span>
+                        }
+                    </div>
+
+                    @if (thanhToan != null && thanhToan.TrangThai == "Đã thanh toán")
+                    {
+                        <div class="p-3 bg-light rounded border-start border-4 border-success mb-3">
+                            <div class="small text-muted mb-1"><i class="fa-solid fa-user-check text-success me-1"></i>Nhân viên xác nhận / thu tiền:</div>
+                            <div class="fw-bold text-dark">
+                                @(thanhToan.NhanVien != null ? thanhToan.NhanVien.HoTen : (Model.NhanVien != null ? Model.NhanVien.HoTen : "Quản Trị Viên"))
+                                @if (thanhToan.NhanVien != null)
+                                {
+                                    <span class="badge bg-secondary ms-1 small">@thanhToan.NhanVien.ChucVu</span>
+                                }
+                            </div>
+                            <div class="small text-muted mt-2"><i class="fa-solid fa-calendar-check text-primary me-1"></i>Thời gian thanh toán:</div>
+                            <div class="fw-bold text-dark small">@thanhToan.NgayThanhToan.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                        </div>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("ConfirmPayment", "OrderManager", FormMethod.Post, new { @class = "mb-3" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.MaDonHang" />
+                            <button type="submit" class="btn btn-success w-100 fw-bold shadow-sm py-2" onclick="return confirm('Bạn có chắc chắn muốn xác nhận thanh toán thành công số tiền @Model.TongTien.ToString("N0") đ cho đơn hàng #@Model.MaDonHang?');">
+                                <i class="fa-solid fa-hand-holding-dollar me-1"></i> Xác Nhận Thu Tiền / Đã TT
+                            </button>
+                        }
+                    }
+
+                    <hr />
+
+                    <p class="mb-1 small text-muted">Trạng thái chuyến giao:</p>
+                    <p><span class="badge bg-info text-dark px-3 py-2 rounded-pill">@(giaoHang != null ? giaoHang.TrangThai : "Chờ giao")</span></p>
+
+                    @if (Model.SoTienHoan > 0)
+                    {
+                        <div class="alert alert-danger py-2 px-3 small mb-3 border">
+                            <div class="fw-bold mb-1"><i class="fa-solid fa-money-bill-transfer me-1"></i>Chờ hoàn tiền khách hàng: @Model.SoTienHoan.ToString("N0") đ</div>
+                            @using (Html.BeginForm("MarkRefundCompleted", "OrderManager", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.MaDonHang" />
+                                <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold mt-1" onclick="return confirm('Xác nhận đã chuyển hoàn @Model.SoTienHoan.ToString("N0") đ cho khách hàng?');">
+                                    <i class="fa-solid fa-check-double me-1"></i>Xác nhận Đã Hoàn Tiền
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.LyDoHuy) || !string.IsNullOrEmpty(Model.LyDoDieuChinh) || (giaoHang != null && !string.IsNullOrEmpty(giaoHang.LyDoThatBai)))
+                    {
+                        <div class="p-2 bg-light border rounded small mb-3">
+                            @if (!string.IsNullOrEmpty(Model.LyDoHuy))
+                            {
+                                <div class="mb-1 text-danger"><strong>Lý do hủy/thất bại:</strong> @Model.LyDoHuy</div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.LyDoDieuChinh))
+                            {
+                                <div class="mb-1 text-primary"><strong>Điều chỉnh:</strong> @Model.LyDoDieuChinh</div>
+                            }
+                            @if (giaoHang != null && !string.IsNullOrEmpty(giaoHang.LyDoThatBai))
+                            {
+                                <div class="text-warning-emphasis"><strong>Sự cố vận chuyển (@giaoHang.PhanLoaiSuCo):</strong> @giaoHang.LyDoThatBai</div>
+                            }
+                        </div>
+                    }
+
+                    @if (giaoHang != null && !string.IsNullOrEmpty(giaoHang.HinhAnhXacNhan))
+                    {
+                        <div class="mt-3">
+                            <p class="mb-1 small fw-bold text-dark"><i class="fa-solid fa-camera me-1 text-primary"></i>Biên bản giao hàng / Chữ ký xác nhận:</p>
+                            <a href="@giaoHang.HinhAnhXacNhan" target="_blank">
+                                <img src="@giaoHang.HinhAnhXacNhan" class="img-fluid rounded border shadow-sm" style="max-height: 150px; object-fit: cover;" alt="Biên nhận giao hàng" />
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TÍNH CƯỚC VẬN CHUYỂN LINH HOẠT (PART 3) -->
+<div class="modal fade" id="shippingFeeModal" tabindex="-1" aria-labelledby="shippingFeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            @using (Html.BeginForm("UpdateShippingFee", "OrderManager", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="orderId" value="@Model.MaDonHang" />
+                <div class="modal-header bg-warning text-dark py-3">
+                    <h5 class="modal-title fw-bold" id="shippingFeeModalLabel">
+                        <i class="fa-solid fa-calculator me-2"></i>Tính Cước Vận Chuyển Linh Hoạt (Đơn #@Model.MaDonHang)
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Chọn quy cách tính phí:</label>
+                        <select name="quyCachTinhPhi" id="sfRuleSelect" class="form-select">
+                            <option value="KhuVuc" @(Model.QuyCachTinhPhi == "KhuVuc" ? "selected" : "")>1. Theo khu vực (Nội thành 150k / Ngoại thành 350k)</option>
+                            <option value="KhoangCach" @(Model.QuyCachTinhPhi == "KhoangCach" ? "selected" : "")>2. Theo khoảng cách km (30k cho 3km đầu + 10k/km)</option>
+                            <option value="KhoiLuongTheTich" @(Model.QuyCachTinhPhi == "KhoiLuongTheTich" ? "selected" : "")>3. Theo khối lượng & thể tích (500đ/kg hoặc 150k/m³)</option>
+                            <option value="PhuongTien" @(Model.QuyCachTinhPhi == "PhuongTien" ? "selected" : "")>4. Theo loại phương tiện (Xe máy 50k / Ba gác 150k / Xe tải 350k)</option>
+                            <option value="TuCho" @(Model.QuyCachTinhPhi == "TuCho" ? "selected" : "")>5. Khách tự chở (Miễn phí 0 đ)</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic helper inputs based on rule -->
+                    <div class="card p-3 bg-light border mb-3" id="sfDynamicParams">
+                        <div id="sfDistBox" style="display: none;">
+                            <label class="form-label small fw-bold">Khoảng cách từ kho đến công trình (km):</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" id="sfDistKm" class="form-control" value="8" min="1" step="0.5" />
+                                <span class="input-group-text">km</span>
+                            </div>
+                        </div>
+
+                        <div id="sfVehicleBox" style="display: none;">
+                            <label class="form-label small fw-bold">Chọn phương tiện vận chuyển:</label>
+                            <select id="sfVehicleType" class="form-select form-select-sm">
+                                <option value="Xe máy">Xe máy (Vật tư nhỏ lẻ dưới 50kg) - 50.000 đ</option>
+                                <option value="Xe ba gác" selected>Xe ba gác (Dưới 700kg) - 150.000 đ</option>
+                                <option value="Xe tải">Xe tải (Hàng nặng, cát đá xi măng) - 350.000 đ</option>
+                            </select>
+                        </div>
+
+                        <div id="sfInfoBox" class="small text-muted">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            Tải trọng ước tính của đơn: <strong>@(logisticsRec != null ? logisticsRec.TotalWeightKg.ToString("0") : "0") kg</strong> | 
+                            Thể tích: <strong>@(logisticsRec != null ? logisticsRec.EstimatedVolumeM3.ToString("0.00") : "0") m³</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Cước vận chuyển áp dụng (VNĐ):</label>
+                        <input type="number" name="phiVanChuyen" id="sfFinalFee" class="form-control form-control-lg fw-bold text-danger" value="@((Model.PhiVanChuyen ?? 0).ToString("0"))" min="0" step="1000" required />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold px-3 text-dark">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Áp Dụng Phí Vận Chuyển Mới
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (VLXD_PRO.Models.OrderStatusRules.CanCustomerModifyOrCancel(Model.TrangThai, giaoHang?.TrangThai))
+{
+    <div class="modal fade" id="adminAdjustOrderModal" tabindex="-1" aria-labelledby="adminAdjustOrderModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                @using (Html.BeginForm("AdjustOrderQuantity", "OrderManager", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.MaDonHang" />
+                    <div class="modal-header bg-primary text-white py-3">
+                        <h5 class="modal-title fw-bold" id="adminAdjustOrderModalLabel">
+                            <i class="fa-solid fa-pen-to-square me-2"></i>Điều Chỉnh Số Lượng Đơn Hàng #@Model.MaDonHang
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="table-responsive border rounded mb-3">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light small">
+                                    <tr>
+                                        <th>Vật liệu</th>
+                                        <th class="text-center">ĐVT</th>
+                                        <th class="text-end">Đơn giá</th>
+                                        <th class="text-center" style="width: 130px;">Số lượng mới</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var c in Model.ChiTietDonHangs)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input type="hidden" name="maSanPhams" value="@c.MaSanPham" />
+                                                <input type="hidden" name="maBienThes" value="@(c.MaBienThe ?? 0)" />
+                                                <span class="fw-bold small">@(c.SanPham != null ? c.SanPham.TenSanPham : "SP #" + c.MaSanPham)</span>
+                                            </td>
+                                            <td class="text-center small">@(!string.IsNullOrEmpty(c.DonViTinh) ? c.DonViTinh : (c.SanPham != null ? c.SanPham.DonViTinh : "Bộ"))</td>
+                                            <td class="text-end small">@c.DonGia.ToString("N0") đ</td>
+                                            <td class="text-center">
+                                                <input type="number" name="soLuongs" class="form-control form-control-sm text-center fw-bold" min="0" value="@c.SoLuong" required />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-bold small">Lý do điều chỉnh:</label>
+                            <input type="text" name="lyDoDieuChinh" class="form-control form-control-sm" placeholder="Ví dụ: Khách gọi điện báo giảm/thêm vật tư trước khi giao..." />
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">
+                            <i class="fa-solid fa-floppy-disk me-1"></i>Lưu Số Lượng Mới
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var orderWeight = @(logisticsRec != null ? logisticsRec.TotalWeightKg : 0);
+            var orderVolume = @(logisticsRec != null ? logisticsRec.EstimatedVolumeM3 : 0);
+            var orderArea = "@(Model.KhuVucGiaoHang ?? "Nội thành")";
+
+            function recalculateShipping() {
+                var rule = $('#sfRuleSelect').val();
+                $('#sfDistBox').hide();
+                $('#sfVehicleBox').hide();
+
+                var fee = 150000;
+                if (rule === "TuCho") {
+                    fee = 0;
+                } else if (rule === "KhuVuc") {
+                    fee = orderArea.toLowerCase().indexOf("ngoại") >= 0 ? 350000 : 150000;
+                } else if (rule === "KhoangCach") {
+                    $('#sfDistBox').show();
+                    var km = parseFloat($('#sfDistKm').val()) || 5;
+                    fee = km <= 3 ? 30000 : 30000 + Math.ceil(km - 3) * 10000;
+                } else if (rule === "KhoiLuongTheTich") {
+                    var fWeight = orderWeight * 500;
+                    var fVol = orderVolume * 150000;
+                    fee = Math.max(50000, Math.round(Math.max(fWeight, fVol) / 1000) * 1000);
+                } else if (rule === "PhuongTien") {
+                    $('#sfVehicleBox').show();
+                    var v = $('#sfVehicleType').val() || "";
+                    if (v.indexOf("máy") >= 0) fee = 50000;
+                    else if (v.indexOf("ba gác") >= 0) fee = 150000;
+                    else fee = 350000;
+                }
+
+                $('#sfFinalFee').val(fee);
+            }
+
+            $('#sfRuleSelect').on('change', recalculateShipping);
+            $('#sfDistKm').on('input', recalculateShipping);
+            $('#sfVehicleType').on('change', recalculateShipping);
+        });
+    </script>
+}

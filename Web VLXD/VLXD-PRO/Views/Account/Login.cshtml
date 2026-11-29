@@ -1,0 +1,398 @@
+﻿﻿@model VLXD_PRO.Models.LoginViewModel
+@{
+    ViewBag.Title = "Đăng nhập hệ thống - VLXD-PRO";
+}
+
+<style>
+    /* Scoped theme styling for VLXD-PRO Auth */
+    :root {
+        --vlxd-primary: #ea580c;
+        --vlxd-primary-hover: #c2410c;
+        --vlxd-dark: #0f172a;
+        --vlxd-slate: #1e293b;
+        --vlxd-border: #e2e8f0;
+    }
+
+    .auth-page-wrapper {
+        min-height: calc(100vh - 120px);
+        display: flex;
+        align-items: center;
+    }
+
+    .auth-card-container {
+        background: #ffffff;
+        border-radius: 24px;
+        box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.12), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+
+    /* Left Brand Panel */
+    .auth-brand-panel {
+        height: 100%;
+        min-height: 560px;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.75rem 2.25rem;
+    }
+
+    .badge-pro {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #fff;
+        font-size: 0.65rem;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 6px;
+        letter-spacing: 0.8px;
+        vertical-align: middle;
+    }
+
+    .auth-feature-item {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+    }
+
+    .auth-feature-icon {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fbbf24;
+        font-size: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Form Side */
+    .auth-form-card {
+        padding: 3.5rem 3rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .auth-form-card {
+            padding: 2.25rem 1.75rem;
+        }
+    }
+
+    .form-floating-custom {
+        position: relative;
+    }
+
+    .auth-input-group {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .auth-input-icon {
+        position: absolute;
+        left: 1rem;
+        color: #94a3b8;
+        font-size: 1.05rem;
+        transition: color 0.2s ease;
+        z-index: 4;
+        pointer-events: none;
+    }
+
+    .auth-input-group .form-control {
+        height: 52px;
+        padding-left: 2.85rem;
+        padding-right: 2.85rem;
+        border-radius: 12px;
+        border: 1.5px solid var(--vlxd-border);
+        font-size: 0.95rem;
+        background-color: #f8fafc;
+        transition: all 0.25s ease;
+    }
+
+    .auth-input-group .form-control:focus {
+        background-color: #ffffff;
+        border-color: var(--vlxd-primary);
+        box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
+    }
+
+    .auth-input-group:focus-within .auth-input-icon {
+        color: var(--vlxd-primary);
+    }
+
+    .auth-eye-btn {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        padding: 0.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        z-index: 5;
+        transition: color 0.2s;
+    }
+
+    .auth-eye-btn:hover {
+        color: #475569;
+    }
+
+    .btn-vlxd-primary {
+        background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        height: 52px;
+        border-radius: 12px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 8px 18px -4px rgba(234, 88, 12, 0.38);
+    }
+
+    .btn-vlxd-primary:hover {
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 22px -4px rgba(234, 88, 12, 0.48);
+        color: #fff;
+    }
+
+    .btn-vlxd-primary:active {
+        transform: translateY(0);
+    }
+
+    .auth-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 0.45rem;
+        display: block;
+    }
+</style>
+
+<div class="auth-page-wrapper py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-11 col-xl-10">
+                <div class="auth-card-container">
+                    <div class="row g-0">
+                        <!-- Cột trái: Thương hiệu & Điểm nổi bật (Desktop) -->
+                        <div class="col-lg-5 d-none d-lg-block">
+                            <div class="auth-brand-panel" style="background-image: linear-gradient(165deg, rgba(15, 23, 42, 0.7) 0%, rgba(30, 41, 59, 0.88) 60%, rgba(15, 23, 42, 0.96) 100%), url('@Url.Content("~/Content/images/auth-vlxd.webp")');">
+                                <div>
+                                    <a href="@Url.Action("Index", "Home")" class="text-decoration-none d-inline-flex align-items-center gap-2 mb-3">
+                                        <i class="fa-solid fa-trowel-bricks text-warning fs-3"></i>
+                                        <span class="fs-4 text-white fw-bold tracking-tight">VLXD-PRO</span>
+                                        <span class="badge-pro">PRO</span>
+                                    </a>
+                                    <p class="text-light opacity-75 small mb-4 lh-base">
+                                        Nền tảng Quản trị & Đặt hàng Vật liệu Xây dựng chuyên nghiệp cho các nhà thầu và dự án.
+                                    </p>
+
+                                    <div class="border-top border-white border-opacity-10 my-4"></div>
+
+                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3" style="letter-spacing: 1px; font-size: 0.75rem;">
+                                        Đặc quyền đối tác & nhà thầu
+                                    </h6>
+
+                                    <div class="auth-feature-list">
+                                        <div class="auth-feature-item">
+                                            <div class="auth-feature-icon">
+                                                <i class="fa-solid fa-percent"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="d-block text-white small">Chiết khấu trực tiếp theo sản lượng</strong>
+                                                <span class="text-light opacity-75" style="font-size: 0.8rem;">Bảng giá ưu đãi lũy tiến cho công trình lớn & đại lý.</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="auth-feature-item">
+                                            <div class="auth-feature-icon">
+                                                <i class="fa-solid fa-truck-ramp-box"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="d-block text-white small">Giao hàng tận chân công trình</strong>
+                                                <span class="text-light opacity-75" style="font-size: 0.8rem;">Điều phối xe tải, xe ben, cẩu chuyên dụng 24/7.</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="auth-feature-item">
+                                            <div class="auth-feature-icon">
+                                                <i class="fa-solid fa-certificate"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="d-block text-white small">Chuẩn mác & CO/CQ minh bạch</strong>
+                                                <span class="text-light opacity-75" style="font-size: 0.8rem;">Kiểm định chuẩn nguồn gốc xi măng, sắt thép, gạch ngói.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Box liên hệ chân trang -->
+                                <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning text-dark flex-shrink-0" style="width: 38px; height: 38px;">
+                                            <i class="fa-solid fa-phone-volume fs-6"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-white-50" style="font-size: 0.75rem;">Hỗ trợ kỹ thuật & bóc tách dự toán</div>
+                                            <strong class="text-white" style="font-size: 0.95rem;">1900 6868 - 0908.123.456</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cột phải: Form Đăng nhập -->
+                        <div class="col-lg-7">
+                            <!-- Mobile Header Banner -->
+                            <div class="d-lg-none p-4 text-center text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+                                <a href="@Url.Action("Index", "Home")" class="text-decoration-none d-inline-flex align-items-center gap-2 mb-1">
+                                    <i class="fa-solid fa-trowel-bricks text-warning fs-4"></i>
+                                    <span class="fs-4 text-white fw-bold">VLXD-PRO</span>
+                                    <span class="badge-pro">PRO</span>
+                                </a>
+                                <p class="text-white-50 small mb-0">Hệ thống Quản lý & Đặt hàng VLXD</p>
+                            </div>
+
+                            <div class="auth-form-card">
+                                <div class="mb-4 text-center text-lg-start">
+                                    <h2 class="fw-bold text-dark mb-1 fs-3">Chào mừng trở lại! 👋</h2>
+                                    <p class="text-muted small">Nhập tài khoản định danh để bắt đầu phiên làm việc</p>
+                                </div>
+
+                                @if (TempData["ErrorMessage"] != null)
+                                {
+                                    <div class="alert alert-warning border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-center gap-2 w-100" role="alert">
+                                        <i class="fa-solid fa-triangle-exclamation fs-5 text-warning flex-shrink-0"></i>
+                                        <div class="small fw-medium flex-grow-1 text-dark">
+                                            @TempData["ErrorMessage"]
+                                        </div>
+                                    </div>
+                                }
+                                @if (TempData["SuccessMessage"] != null)
+                                {
+                                    <div class="alert alert-success border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-center gap-2 w-100" role="alert">
+                                        <i class="fa-solid fa-circle-check fs-5 text-success flex-shrink-0"></i>
+                                        <div class="small fw-medium flex-grow-1 text-dark">
+                                            @TempData["SuccessMessage"]
+                                        </div>
+                                    </div>
+                                }
+                                @if (TempData["InfoMessage"] != null)
+                                {
+                                    <div class="alert alert-info border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-center gap-2 w-100" role="alert">
+                                        <i class="fa-solid fa-circle-info fs-5 text-info flex-shrink-0"></i>
+                                        <div class="small fw-medium flex-grow-1 text-dark">
+                                            @TempData["InfoMessage"]
+                                        </div>
+                                    </div>
+                                }
+
+                                @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { role = "form", @class = "needs-validation" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    @Html.HiddenFor(m => m.ReturnUrl)
+
+                                    if (!ViewData.ModelState.IsValid)
+                                    {
+                                        <div class="alert alert-danger border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-start gap-2 w-100" role="alert">
+                                            <i class="fa-solid fa-circle-exclamation fs-5 mt-1 text-danger flex-shrink-0"></i>
+                                            <div class="small fw-medium flex-grow-1">
+                                                @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <div class="mb-3">
+                                        <label class="auth-label" for="TenDangNhap">Tên đăng nhập hoặc Email</label>
+                                        <div class="auth-input-group">
+                                            <i class="fa-regular fa-user auth-input-icon"></i>
+                                            @Html.TextBoxFor(m => m.TenDangNhap, new
+                                            {
+                                                @class = "form-control",
+                                                id = "TenDangNhap",
+                                                placeholder = "ví dụ: contractor@vlxd.vn",
+                                                autofocus = "autofocus",
+                                                autocomplete = "username"
+                                            })
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.TenDangNhap, "", new { @class = "text-danger small mt-1 d-block fw-medium" })
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label class="auth-label mb-0" for="pwdInput">Mật khẩu</label>
+                                            <a href="@Url.Action("ForgotPassword", "Account")" class="text-decoration-none small text-muted hover-underline" style="font-size: 0.825rem;">
+                                                Quên mật khẩu?
+                                            </a>
+                                        </div>
+                                        <div class="auth-input-group">
+                                            <i class="fa-solid fa-lock-keyhole auth-input-icon"></i>
+                                            @Html.PasswordFor(m => m.MatKhau, new
+                                            {
+                                                @class = "form-control",
+                                                id = "pwdInput",
+                                                placeholder = "Nhập mật khẩu an toàn...",
+                                                autocomplete = "current-password"
+                                            })
+                                            <button class="auth-eye-btn" type="button" id="togglePwdBtn" aria-label="Hiện/ẩn mật khẩu">
+                                                <i class="fa-regular fa-eye" id="eyeIcon"></i>
+                                            </button>
+                                        </div>
+                                        @Html.ValidationMessageFor(m => m.MatKhau, "", new { @class = "text-danger small mt-1 d-block fw-medium" })
+                                    </div>
+
+                                    <div class="d-flex align-items-center justify-content-between mb-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="rememberMe" name="RememberMe" value="true" style="cursor: pointer;">
+                                            <label class="form-check-label text-muted small user-select-none" for="rememberMe" style="cursor: pointer;">
+                                                Ghi nhớ đăng nhập
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-vlxd-primary w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
+                                        <span>Đăng Nhập</span>
+                                        <i class="fa-solid fa-arrow-right-to-bracket fs-6"></i>
+                                    </button>
+                                }
+
+                                <div class="text-center mt-4 pt-2 border-top">
+                                    <p class="text-muted small mb-0">
+                                        Bạn là đối tác mới?
+                                        <a href="@Url.Action("Register", "Account")" class="fw-bold text-decoration-none" style="color: var(--vlxd-primary);">
+                                            Đăng ký tài khoản ngay
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const togglePwdBtn = document.getElementById('togglePwdBtn');
+        const pwdInput = document.getElementById('pwdInput');
+        const eyeIcon = document.getElementById('eyeIcon');
+
+        if (togglePwdBtn && pwdInput) {
+            togglePwdBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                const isPassword = pwdInput.type === 'password';
+                pwdInput.type = isPassword ? 'text' : 'password';
+                eyeIcon.className = isPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+            });
+        }
+    });
+</script>

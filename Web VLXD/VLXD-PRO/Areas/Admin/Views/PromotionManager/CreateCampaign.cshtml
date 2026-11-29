@@ -1,0 +1,83 @@
+﻿@model VLXD_PRO.Models.ChienDichKhuyenMai
+@{
+    ViewBag.Title = "Tạo Chiến dịch Khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-dark text-white p-4 rounded-top-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h4 class="fw-bold mb-1">
+                            <i class="fa-solid fa-bullhorn text-warning me-2"></i>Tạo Chiến dịch Khuyến mãi (Cấp 1 - Cha)
+                        </h4>
+                        <p class="text-white-50 small mb-0">
+                            Chiến dịch đóng vai trò gom nhóm và kiểm soát vòng đời tổng cho các quy tắc giảm giá con.
+                        </p>
+                    </div>
+                    <span class="badge bg-warning text-dark px-3 py-2 fw-bold">CAMPAIGN CẤP 1</span>
+                </div>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                @using (Html.BeginForm("CreateCampaign", "PromotionManager", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.ValidationSummary(true, "", new { @class = "text-danger alert alert-danger p-2 small mb-4" })
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-dark" for="TenChienDich">
+                            1. Tên chiến dịch khuyến mãi <span class="text-danger">*</span>
+                        </label>
+                        @Html.TextBoxFor(m => m.TenChienDich, new { @class = "form-control form-control-lg", placeholder = "Ví dụ: Siêu Sale Vật Liệu Mùa Xây Dựng 2026" })
+                        @Html.ValidationMessageFor(m => m.TenChienDich, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-dark" for="MoTa">
+                            2. Mô tả chiến dịch
+                        </label>
+                        @Html.TextAreaFor(m => m.MoTa, 3, 20, new { @class = "form-control", placeholder = "Ghi chú mục tiêu chiến dịch, nhóm khách hàng hoặc mặt hàng trọng tâm..." })
+                        @Html.ValidationMessageFor(m => m.MoTa, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark" for="NgayBatDau">3. Ngày bắt đầu chiến dịch</label>
+                            <input type="date" id="NgayBatDau" name="NgayBatDau" value="@Model.NgayBatDau.ToString("yyyy-MM-dd")" class="form-control" required />
+                            @Html.ValidationMessageFor(m => m.NgayBatDau, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark" for="NgayKetThuc">Ngày kết thúc chiến dịch</label>
+                            <input type="date" id="NgayKetThuc" name="NgayKetThuc" value="@Model.NgayKetThuc.ToString("yyyy-MM-dd")" class="form-control" required />
+                            @Html.ValidationMessageFor(m => m.NgayKetThuc, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <div class="card border-info bg-info bg-opacity-10 rounded-3 p-3 mb-4">
+                        <div class="form-check form-switch">
+                            @Html.CheckBoxFor(m => m.TrangThai, new { @class = "form-check-input", id = "TrangThai" })
+                            <label class="form-check-label fw-bold text-dark" for="TrangThai">
+                                Kích hoạt chiến dịch ngay (trong khoảng thời gian hiệu lực)
+                            </label>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            <i class="fa-solid fa-clock-rotate-left text-info me-1"></i>
+                            Hệ thống sẽ tự động vô hiệu hóa chiến dịch và các khuyến mãi con khi hết ngày kết thúc. Nếu bạn tắt chiến dịch cha, toàn bộ khuyến mãi con sẽ tự động ngừng áp dụng ngoài cửa hàng.
+                        </small>
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-3 border-top">
+                        <a href="@Url.Action("Index", "PromotionManager")" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Quay lại danh sách
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-bold px-4 shadow-sm">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Lưu chiến dịch
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

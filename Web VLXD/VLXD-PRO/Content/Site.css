@@ -1,0 +1,146 @@
+﻿/* Set padding to keep content from hitting the edges */
+.body-content {
+    margin-top: 15px;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+/* Set width on the form input elements since they're 100% wide by default */
+input,
+select,
+textarea {
+    max-width: 100%;
+}
+
+/* ==========================================================================
+   GLOBAL NOTIFICATION & VALIDATION SUMMARY STANDARDIZATION (VLXD-PRO)
+   ========================================================================== */
+
+/* 1. Hide empty validation summaries completely when valid */
+.validation-summary-valid,
+div.validation-summary-valid,
+span.field-validation-valid {
+    display: none !important;
+}
+
+/* 2. Standardize validation summary errors box */
+.validation-summary-errors {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: inherit;
+    font-size: 0.9rem;
+}
+
+/* 3. Strip default browser/Bootstrap indentation and bullet points */
+.validation-summary-errors ul {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.validation-summary-errors li {
+    position: relative;
+    padding-left: 1.25rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.validation-summary-errors li::before {
+    content: "•";
+    position: absolute;
+    left: 0.25rem;
+    top: 0;
+    font-weight: bold;
+    font-size: 1.1rem;
+    line-height: 1.2;
+}
+
+.validation-summary-errors li:last-child {
+    margin-bottom: 0;
+}
+
+/* 4. Standardize all alert boxes to be 100% width, balanced, and perfectly aligned */
+.alert {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 12px;
+    padding: 0.85rem 1.15rem;
+}
+
+.alert-danger {
+    background-color: #FEF2F2 !important;
+    border: 1px solid #FCA5A5 !important;
+    color: #991B1B !important;
+}
+
+.alert-success {
+    background-color: #F0FDF4 !important;
+    border: 1px solid #86EFAC !important;
+    color: #166534 !important;
+}
+
+.alert-warning {
+    background-color: #FFFBEB !important;
+    border: 1px solid #FDE68A !important;
+    color: #92400E !important;
+}
+
+.alert-info {
+    background-color: #F0F9FF !important;
+    border: 1px solid #BAE6FD !important;
+    color: #075985 !important;
+}
+
+/* Inside alert boxes, reset nested validation summary styles */
+.alert .validation-summary-errors {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    color: inherit !important;
+}
+
+.alert .validation-summary-errors ul {
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.alert .validation-summary-errors li {
+    padding-left: 1rem;
+    margin-bottom: 0.25rem;
+}
+
+.alert .validation-summary-errors li::before {
+    content: "–";
+    position: absolute;
+    left: 0;
+    font-weight: bold;
+}
+
+/* Auth cards specific alerts */
+.auth-form-card .alert {
+    margin-bottom: 1.25rem;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Field validation error message */
+.field-validation-error {
+    color: #DC2626 !important;
+    font-size: 0.775rem !important;
+    font-weight: 500 !important;
+    margin-top: 4px !important;
+    display: block !important;
+}
+
+.input-validation-error {
+    border-color: #EF4444 !important;
+    background-color: #FFF5F5 !important;
+}

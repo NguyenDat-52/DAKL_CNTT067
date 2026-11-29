@@ -1,0 +1,458 @@
+﻿@using VLXD_PRO.Areas.Admin.Controllers
+@{
+    ViewBag.Title = "Báo Cáo Doanh Thu & Hiệu Quả Kinh Doanh";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+
+    string currentMode = ViewBag.CurrentMode as string ?? "day";
+    int currentMonth = ViewBag.CurrentMonth != null ? (int)ViewBag.CurrentMonth : DateTime.Now.Month;
+    int currentYear = ViewBag.CurrentYear != null ? (int)ViewBag.CurrentYear : DateTime.Now.Year;
+
+    decimal totalRevenue = ViewBag.TotalRevenue != null ? (decimal)ViewBag.TotalRevenue : 0;
+    decimal avgOrderValue = ViewBag.AvgOrderValue != null ? (decimal)ViewBag.AvgOrderValue : 0;
+    int totalOrders = ViewBag.TotalOrders != null ? (int)ViewBag.TotalOrders : 0;
+    int completedOrders = ViewBag.CompletedOrders != null ? (int)ViewBag.CompletedOrders : 0;
+    int cancelledOrders = ViewBag.CancelledOrders != null ? (int)ViewBag.CancelledOrders : 0;
+    int pendingOrders = ViewBag.PendingOrders != null ? (int)ViewBag.PendingOrders : 0;
+
+    var periodData = ViewBag.PeriodData as List<RevenuePeriodViewModel> ?? new List<RevenuePeriodViewModel>();
+    var topProducts = ViewBag.TopProducts as List<TopProductViewModel> ?? new List<TopProductViewModel>();
+
+    var chartLabels = ViewBag.ChartLabels as string[] ?? new string[0];
+    var chartRevenues = ViewBag.ChartRevenues as decimal[] ?? new decimal[0];
+    var chartOrders = ViewBag.ChartOrders as int[] ?? new int[0];
+}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-chart-line text-warning me-2"></i>Báo Cáo Doanh Thu & Hiệu Quả Bán Hàng
+            </h4>
+            <p class="text-muted small mb-0">Thống kê chuẩn kế toán từ dữ liệu thực tế đơn hàng thành công trên hệ thống SQL Server.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <!-- Mode Switcher Buttons -->
+            <div class="btn-group shadow-sm" role="group">
+                <a href="@Url.Action("Index", new { mode = "day", month = currentMonth, year = currentYear })" 
+                   class="btn btn-sm @(currentMode == "day" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary bg-white")">
+                    <i class="fa-regular fa-calendar-days me-1"></i> Theo Ngày
+                </a>
+                <a href="@Url.Action("Index", new { mode = "month", year = currentYear })" 
+                   class="btn btn-sm @(currentMode == "month" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary bg-white")">
+                    <i class="fa-regular fa-calendar-check me-1"></i> Theo Tháng
+                </a>
+                <a href="@Url.Action("Index", new { mode = "year", year = currentYear })" 
+                   class="btn btn-sm @(currentMode == "year" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary bg-white")">
+                    <i class="fa-regular fa-calendar me-1"></i> Theo Năm
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            @using (Html.BeginForm("Index", "ReportManager", FormMethod.Get, new { @class = "row g-3 align-items-end" }))
+            {
+                <input type="hidden" name="mode" value="@currentMode" />
+
+                if (currentMode == "day")
+                {
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted mb-1">Xem theo tháng/năm:</label>
+                        <div class="input-group input-group-sm">
+                            <select name="month" class="form-select">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    <option value="@m" @(m == currentMonth ? "selected" : "")>Tháng @m</option>
+                                }
+                            </select>
+                            <select name="year" class="form-select">
+                                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 4; y--)
+                                {
+                                    <option value="@y" @(y == currentYear ? "selected" : "")>Năm @y</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted mb-1">Hoặc khoảng ngày cụ thể (Từ):</label>
+                        <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted mb-1">Đến ngày:</label>
+                        <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+                    </div>
+                }
+                else if (currentMode == "month")
+                {
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted mb-1">Chọn năm báo cáo:</label>
+                        <select name="year" class="form-select form-select-sm">
+                            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 4; y--)
+                            {
+                                <option value="@y" @(y == currentYear ? "selected" : "")>Năm @y</option>
+                            }
+                        </select>
+                    </div>
+                }
+                else // year mode
+                {
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted mb-1">Năm mốc kết thúc (5 năm gần nhất):</label>
+                        <select name="year" class="form-select form-select-sm">
+                            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 4; y--)
+                            {
+                                <option value="@y" @(y == currentYear ? "selected" : "")>Năm @y</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold w-100">
+                        <i class="fa-solid fa-filter me-1"></i> Áp dụng bộ lọc
+                    </button>
+                    <a href="@Url.Action("Index", new { mode = currentMode })" class="btn btn-light btn-sm border" title="Mặc định">
+                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 4 KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Revenue Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm p-3 border-start border-4 border-warning bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Doanh thu thực nhận</div>
+                        <h4 class="fw-bold text-dark mb-0 mt-1">@totalRevenue.ToString("N0") <span class="text-warning fs-5">₫</span></h4>
+                        <small class="text-muted">Chỉ tính đơn giao thành công</small>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-circle">
+                        <i class="fa-solid fa-money-bill-trend-up fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Success Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm p-3 border-start border-4 border-success bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Đơn giao thành công</div>
+                        <h4 class="fw-bold text-success mb-0 mt-1">@completedOrders <span class="text-muted fs-6">/ @totalOrders đơn</span></h4>
+                        <small class="text-success fw-bold">@(totalOrders > 0 ? ((double)completedOrders / totalOrders * 100).ToString("0.0") : "0")% tỷ lệ hoàn thành</small>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-circle">
+                        <i class="fa-solid fa-circle-check fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AOV Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm p-3 border-start border-4 border-primary bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Giá trị TB / Đơn (AOV)</div>
+                        <h4 class="fw-bold text-primary mb-0 mt-1">@avgOrderValue.ToString("N0") <span class="fs-6">₫</span></h4>
+                        <small class="text-muted">Trung bình mỗi đơn thành công</small>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-circle">
+                        <i class="fa-solid fa-calculator fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cancelled Orders Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm p-3 border-start border-4 border-danger bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Đơn hàng bị hủy</div>
+                        <h4 class="fw-bold text-danger mb-0 mt-1">@cancelledOrders <span class="text-muted fs-6">đơn</span></h4>
+                        <small class="text-danger">Không ghi nhận vào doanh thu</small>
+                    </div>
+                    <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-circle">
+                        <i class="fa-solid fa-ban fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js Visualization Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div class="fw-bold text-dark">
+                <i class="fa-solid fa-chart-column text-warning me-2"></i>Biểu Đồ Doanh Thu & Số Lượng Đơn
+                <span class="badge bg-light text-secondary border ms-2">
+                    @(currentMode == "day" ? "Theo Ngày" : (currentMode == "month" ? "Theo Tháng" : "Theo Năm"))
+                </span>
+            </div>
+            <div class="small text-muted">Đơn vị: Đồng (VND)</div>
+        </div>
+        <div class="card-body p-4">
+            <div style="position: relative; height: 360px; width: 100%;">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Synchronized Breakdown Table & Top Selling Products -->
+    <div class="row g-4">
+        <!-- Left Table: Period Breakdown -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-dark"><i class="fa-solid fa-table-list text-warning me-2"></i>Bảng Dữ Liệu Doanh Thu Chi Tiết</span>
+                    <span class="small text-muted">Khớp 100% với biểu đồ & chỉ số</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Kỳ báo cáo</th>
+                                <th class="text-center">Số đơn hoàn tất</th>
+                                <th class="text-end">Doanh thu (VND)</th>
+                                <th class="text-end">Tỷ trọng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!periodData.Any() || totalRevenue == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        <i class="fa-solid fa-chart-simple display-6 text-secondary mb-2 d-block"></i>
+                                        Không có dữ liệu phát sinh doanh thu trong kỳ lọc này.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var p in periodData.Where(x => x.Revenue > 0 || currentMode != "day"))
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong class="text-dark">@p.PeriodLabel</strong>
+                                        </td>
+                                        <td class="text-center">
+                                            @if (p.CompletedOrders > 0)
+                                            {
+                                                <span class="badge bg-success">@p.CompletedOrders đơn</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">0 đơn</span>
+                                            }
+                                        </td>
+                                        <td class="text-end fw-bold @(p.Revenue > 0 ? "text-danger" : "text-muted")">
+                                            @p.Revenue.ToString("N0") ₫
+                                        </td>
+                                        <td class="text-end small">
+                                            <div class="d-flex align-items-center justify-content-end gap-2">
+                                                <span>@p.Percentage.ToString("0.0")%</span>
+                                                <div class="progress" style="width: 50px; height: 6px;">
+                                                    <div class="progress-bar bg-warning" role="progressbar" style="width: @p.Percentage%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td>Tổng cộng:</td>
+                                <td class="text-center text-success">@completedOrders đơn</td>
+                                <td class="text-end text-danger fs-6">@totalRevenue.ToString("N0") ₫</td>
+                                <td class="text-end">100.0%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Table: Top Selling Products -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold text-dark"><i class="fa-solid fa-trophy text-warning me-2"></i>Top Vật Liệu Đóng Góp Doanh Thu</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>#</th>
+                                <th>Vật liệu</th>
+                                <th class="text-center">Đã bán</th>
+                                <th class="text-end">Doanh thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!topProducts.Any())
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">Chưa có dữ liệu vật tư bán ra.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                int rank = 1;
+                                foreach (var tp in topProducts)
+                                {
+                                    <tr>
+                                        <td>
+                                            @if (rank == 1) { <i class="fa-solid fa-medal text-warning"></i> }
+                                            else if (rank == 2) { <i class="fa-solid fa-medal text-secondary"></i> }
+                                            else if (rank == 3) { <i class="fa-solid fa-medal text-danger"></i> }
+                                            else { <span class="small text-muted">@rank</span> }
+                                        </td>
+                                        <td>
+                                            <a href="@Url.Action("Edit", "ProductManager", new { id = tp.MaSanPham })" class="fw-bold text-dark text-decoration-none small">
+                                                @tp.TenSanPham
+                                            </a>
+                                        </td>
+                                        <td class="text-center small fw-bold">@tp.TongSoLuong @tp.DonViTinh</td>
+                                        <td class="text-end small fw-bold text-danger">@tp.TongDoanhThu.ToString("N0") ₫</td>
+                                    </tr>
+                                    rank++;
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Initialization Script -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var labels = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartLabels));
+        var revenues = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartRevenues));
+        var orders = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartOrders));
+
+        var ctx = document.getElementById('revenueChart').getContext('2d');
+
+        var gradient = ctx.createLinearGradient(0, 0, 0, 340);
+        gradient.addColorStop(0, 'rgba(255, 153, 0, 0.45)');
+        gradient.addColorStop(1, 'rgba(255, 153, 0, 0.02)');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Số đơn hoàn thành',
+                        data: orders,
+                        borderColor: '#0d6efd',
+                        backgroundColor: '#0d6efd',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        yAxisID: 'yOrders',
+                        tension: 0.3
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Doanh thu thực tế (VNĐ)',
+                        data: revenues,
+                        backgroundColor: gradient,
+                        borderColor: '#ff9900',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        yAxisID: 'yRevenue'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                family: "'Segoe UI', sans-serif",
+                                size: 12,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function (context) {
+                                if (context.dataset.yAxisID === 'yRevenue') {
+                                    return ' Doanh thu: ' + context.raw.toLocaleString('vi-VN') + ' ₫';
+                                } else {
+                                    return ' Số đơn: ' + context.raw + ' đơn';
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 0,
+                            font: { size: 11 }
+                        }
+                    },
+                    yRevenue: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            callback: function (value) {
+                                if (value >= 1000000000) return (value / 1000000000).toFixed(1) + ' tỷ';
+                                if (value >= 1000000) return (value / 1000000).toFixed(0) + ' tr';
+                                if (value >= 1000) return (value / 1000).toFixed(0) + ' k';
+                                return value.toLocaleString('vi-VN') + ' ₫';
+                            }
+                        }
+                    },
+                    yOrders: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>

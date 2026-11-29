@@ -1,0 +1,315 @@
+﻿@model VLXD_PRO.Models.OrderLookupViewModel
+@{
+    ViewBag.Title = "Tra cứu & Lịch sử đơn hàng";
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none text-secondary"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Tra cứu đơn hàng</li>
+        </ol>
+    </nav>
+
+    <!-- TempData Banners -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-info me-2"></i> @TempData["InfoMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Search Hero Header -->
+    <div class="card shadow-sm border-0 mb-4 bg-light overflow-hidden">
+        <div class="card-body p-4 p-md-5">
+            <div class="row align-items-center">
+                <div class="col-lg-7">
+                    <h2 class="fw-bold text-dark mb-2">
+                        <i class="fa-solid fa-truck-fast text-warning me-2"></i>Tra cứu & Theo dõi đơn hàng
+                    </h2>
+                    <p class="text-muted mb-4">
+                        Nhập <strong>Mã đơn hàng</strong> (ví dụ: <code>1</code>) hoặc <strong>Số điện thoại nhận hàng</strong> để tra cứu lộ trình vận chuyển và trạng thái giao vật liệu.
+                    </p>
+
+                    @using (Html.BeginForm("Index", "Order", FormMethod.Get, new { @class = "row g-2" }))
+                    {
+                        <div class="col-sm-8 col-md-9">
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                                <input type="text" name="searchKeyword" value="@Model.SearchKeyword" class="form-control border-start-0 ps-0" placeholder="Nhập Mã đơn hàng hoặc Số điện thoại..." required />
+                            </div>
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold">
+                                Tra cứu
+                            </button>
+                        </div>
+                    }
+                </div>
+                <div class="col-lg-5 d-none d-lg-block text-center">
+                    <img src="https://img.freepik.com/free-vector/construction-worker-delivering-building-materials-flat-vector-illustration_1284-78330.jpg" alt="Order Tracking VLXD" class="img-fluid rounded" style="max-height: 200px; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Results -->
+    @if (Model.HasSearched)
+    {
+        if (!Model.Orders.Any())
+        {
+            <div class="card border-0 shadow-sm text-center py-5">
+                <div class="card-body">
+                    <i class="fa-solid fa-box-open text-muted display-4 mb-3"></i>
+                    <h4 class="fw-bold text-secondary">Không tìm thấy đơn hàng nào!</h4>
+                    <p class="text-muted">Không tìm thấy đơn hàng trùng khớp với thông tin <code>@Model.SearchKeyword</code>.</p>
+                    <a href="@Url.Action("Index", "Order")" class="btn btn-outline-secondary mt-2">
+                        <i class="fa-solid fa-rotate-left me-1"></i> Xóa tìm kiếm
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="fa-solid fa-list-check text-primary me-2"></i>Kết quả tra cứu (@Model.Orders.Count đơn hàng)
+                </h5>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var order in Model.Orders)
+                {
+                    string statusBadge = "bg-secondary";
+                    string statusIcon = "fa-clock";
+                    if (order.TrangThai == "Chờ xác nhận") { statusBadge = "bg-warning text-dark"; statusIcon = "fa-hourglass-half"; }
+                    else if (order.TrangThai == "Đã xác nhận") { statusBadge = "bg-info text-dark"; statusIcon = "fa-clipboard-check"; }
+                    else if (order.TrangThai == "Đang giao") { statusBadge = "bg-primary"; statusIcon = "fa-truck-fast"; }
+                    else if (order.TrangThai == "Đã giao") { statusBadge = "bg-success"; statusIcon = "fa-circle-check"; }
+                    else if (order.TrangThai == "Đã hủy") { statusBadge = "bg-danger"; statusIcon = "fa-ban"; }
+
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm hover-shadow transition">
+                            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center border-bottom">
+                                <div>
+                                    <span class="fw-bold text-dark fs-5">Mã đơn hàng: #@order.MaDonHang</span>
+                                    <span class="text-muted ms-3 small"><i class="fa-regular fa-calendar me-1"></i>Ngày đặt: @order.NgayDat.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                                <div>
+                                    <span class="badge @statusBadge rounded-pill fs-6 px-3 py-2">
+                                        <i class="fa-solid @statusIcon me-1"></i> @order.TrangThai
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="row align-items-center g-3">
+                                    <div class="col-md-4">
+                                        <p class="mb-1 text-muted small"><i class="fa-solid fa-user me-1 text-secondary"></i> Người nhận:</p>
+                                        <p class="fw-bold text-dark mb-0">@order.NguoiNhan (@order.SoDienThoaiNhan)</p>
+                                        <p class="text-muted small mb-0 text-truncate" style="max-width: 280px;"><i class="fa-solid fa-location-dot me-1 text-danger"></i> @order.DiaChiGiao</p>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <p class="mb-1 text-muted small"><i class="fa-solid fa-credit-card me-1 text-secondary"></i> Thanh toán:</p>
+                                        <p class="fw-bold text-dark mb-0">@order.PhuongThucThanhToan</p>
+                                        <span class="badge bg-light text-dark border">@order.TrangThaiThanhToan</span>
+                                    </div>
+                                    <div class="col-md-2 text-md-center">
+                                        <p class="mb-1 text-muted small"><i class="fa-solid fa-calculator me-1 text-secondary"></i> Tổng tiền:</p>
+                                        <h5 class="fw-bold text-danger mb-0">@order.TongTien.ToString("N0") đ</h5>
+                                        <span class="text-muted small">(@order.SoLuongSanPham sản phẩm)</span>
+                                    </div>
+                                    <div class="col-md-3 text-md-end">
+                                        <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                                            <a href="@Url.Action("Tracking", "Order", new { id = order.MaDonHang })" class="btn btn-warning btn-sm fw-bold">
+                                                <i class="fa-solid fa-route me-1"></i> Lộ trình
+                                            </a>
+                                            <button type="button" class="btn btn-outline-primary btn-sm btn-quick-view" data-id="@order.MaDonHang">
+                                                <i class="fa-solid fa-eye me-1"></i> Chi tiết
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <!-- Guidance Card when no search performed -->
+        <div class="row g-4 mt-2">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-4 h-100">
+                    <div class="rounded-circle bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-magnifying-glass fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">1. Nhập Mã đơn / SĐT</h5>
+                    <p class="text-muted small mb-0">Sử dụng Mã đơn hàng nhận được sau khi hoàn tất thanh toán hoặc SĐT nhận hàng.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-4 h-100">
+                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-truck-ramp-box fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">2. Theo dõi Xe giao hàng</h5>
+                    <p class="text-muted small mb-0">Xem trực quan xe tải chở cát, gạch, xi măng đang ở công đoạn nào của quá trình vận chuyển.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-center p-4 h-100">
+                    <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="fa-solid fa-file-signature fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">3. Nhận vật liệu & Ký nhận</h5>
+                    <p class="text-muted small mb-0">Kiểm tra đủ số lượng, quy cách vật liệu tại công trình trước khi ký nhận bàn giao.</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white py-3">
+                <h5 class="modal-title fw-bold" id="orderDetailModalLabel">
+                    <i class="fa-solid fa-file-invoice text-warning me-2"></i>Chi tiết đơn hàng #<span id="modal-order-id"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="modal-body-content">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-warning" role="status">
+                        <span class="visually-hidden">Đang tải...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Đang tải dữ liệu đơn hàng...</p>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <a id="modal-btn-tracking" href="#" class="btn btn-warning btn-sm fw-bold"><i class="fa-solid fa-route me-1"></i> Xem lộ trình vận chuyển</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            $('.btn-quick-view').click(function () {
+                var orderId = $(this).data('id');
+                $('#modal-order-id').text(orderId);
+                $('#modal-btn-tracking').attr('href', '@Url.Action("Tracking", "Order")/' + orderId);
+
+                $('#modal-body-content').html(`
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-warning" role="status"></div>
+                        <p class="mt-2 text-muted">Đang tải dữ liệu đơn hàng #${orderId}...</p>
+                    </div>
+                `);
+
+                var modal = new bootstrap.Modal(document.getElementById('orderDetailModal'));
+                modal.show();
+
+                $.ajax({
+                    url: '@Url.Action("GetDetailJson", "Order")',
+                    type: 'GET',
+                    data: { id: orderId },
+                    success: function (res) {
+                        if (res.success) {
+                            var itemsHtml = '';
+                            $.each(res.items, function (i, item) {
+                                itemsHtml += `
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="${item.HinhAnh || './Content/images/products/no-image.jpg'}" class="rounded me-2 border shadow-sm" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                                                <div>
+                                                    <div class="fw-bold small text-dark">${item.TenSanPham}</div>
+                                                    <span class="badge bg-light text-secondary border">${item.DonViTinh}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center fw-bold">${item.SoLuong}</td>
+                                        <td class="text-end">${item.DonGia.toLocaleString('vi-VN')} đ</td>
+                                        <td class="text-end fw-bold text-danger">${item.ThanhTien.toLocaleString('vi-VN')} đ</td>
+                                    </tr>
+                                `;
+                            });
+
+                            var content = `
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <h6 class="fw-bold text-dark border-bottom pb-2 mb-2"><i class="fa-solid fa-user me-1 text-warning"></i> Thông tin giao hàng</h6>
+                                            <p class="mb-1 small"><strong>Người nhận:</strong> ${res.nguoiNhan}</p>
+                                            <p class="mb-1 small"><strong>Số điện thoại:</strong> ${res.soDienThoai}</p>
+                                            <p class="mb-0 small"><strong>Địa chỉ giao:</strong> ${res.diaChi}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <h6 class="fw-bold text-dark border-bottom pb-2 mb-2"><i class="fa-solid fa-credit-card me-1 text-warning"></i> Thanh toán & Trạng thái</h6>
+                                            <p class="mb-1 small"><strong>Phương thức:</strong> ${res.phuongThucThanhToan}</p>
+                                            <p class="mb-1 small"><strong>Trạng thái TT:</strong> <span class="badge bg-secondary">${res.trangThaiThanhToan}</span></p>
+                                            <p class="mb-0 small"><strong>Trạng thái đơn:</strong> <span class="badge bg-warning text-dark">${res.trangThai}</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-cubes me-1 text-warning"></i> Danh sách vật liệu</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Vật liệu</th>
+                                                <th class="text-center">Số lượng</th>
+                                                <th class="text-end">Đơn giá</th>
+                                                <th class="text-end">Thành tiền</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${itemsHtml}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <td colspan="3" class="text-end fw-bold">Tổng thanh toán:</td>
+                                                <td class="text-end fw-bold text-danger fs-5">${res.tongTien.toLocaleString('vi-VN')} đ</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            `;
+                            $('#modal-body-content').html(content);
+                        } else {
+                            $('#modal-body-content').html(`<div class="alert alert-danger">${res.message}</div>`);
+                        }
+                    },
+                    error: function () {
+                        $('#modal-body-content').html('<div class="alert alert-danger">Không thể tải dữ liệu đơn hàng. Vui lòng thử lại.</div>');
+                    }
+                });
+            });
+        });
+    </script>
+}

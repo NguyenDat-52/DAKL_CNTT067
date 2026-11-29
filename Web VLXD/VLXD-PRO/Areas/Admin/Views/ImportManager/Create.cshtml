@@ -1,0 +1,507 @@
+﻿@model VLXD_PRO.Models.ImportCreateViewModel
+@{
+    ViewBag.Title = "Lập Phiếu Nhập Hàng Mới";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var suppliers = ViewBag.Suppliers as List<VLXD_PRO.Models.NhaCungCap> ?? new List<VLXD_PRO.Models.NhaCungCap>();
+    var categories = ViewBag.Categories as List<VLXD_PRO.Models.DanhMuc> ?? new List<VLXD_PRO.Models.DanhMuc>();
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-dark text-white p-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="fa-solid fa-file-invoice text-warning me-2"></i>Lập Phiếu Nhập Hàng Vật Liệu Xây Dựng Mới</h4>
+            <p class="text-muted mb-0 small">Chọn nhà cung cấp để tải danh mục vật liệu cung cấp tương ứng, chọn số lượng và xác nhận để cập nhật tồn kho.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Index", "ImportManager")" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        @using (Html.BeginForm("Create", "ImportManager", FormMethod.Post, new { id = "importForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger p-3 small mb-3" })
+
+            <!-- 1. Header Information -->
+            <div class="card bg-light border-0 p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        @{
+                            int querySupId = 0;
+                            if (int.TryParse(Request.QueryString["supplierId"], out querySupId) && Model.MaNhaCungCap == 0)
+                            {
+                                Model.MaNhaCungCap = querySupId;
+                            }
+                        }
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-bold text-dark mb-0">
+                                <i class="fa-solid fa-building text-warning me-1"></i> Nhà cung cấp vật liệu (*)
+                            </label>
+                            <a href="@Url.Action("Create", "SupplierManager")" target="_blank" class="text-decoration-none fw-bold extra-small text-primary" title="Mở trang tạo nhà cung cấp và gắn danh mục vật liệu">
+                                <i class="fa-solid fa-plus-circle me-1"></i>Lập nhà cung cấp mới
+                            </a>
+                        </div>
+                        <select name="MaNhaCungCap" id="supplierSelect" class="form-select form-select-lg border-primary" required>
+                            <option value="">-- Chọn Nhà Cung Cấp --</option>
+                            @foreach (var sup in suppliers)
+                            {
+                                <option value="@sup.MaNhaCungCap" @(Model.MaNhaCungCap == sup.MaNhaCungCap ? "selected" : "")>
+                                    @sup.TenNhaCungCap (@sup.SoDienThoai)
+                                </option>
+                            }
+                        </select>
+                        <small class="text-muted">Chỉ hiển thị các vật tư thực tế liên kết với nhà cung cấp đã chọn.</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-dark">
+                            <i class="fa-solid fa-calendar-days text-secondary me-1"></i> Ngày nhập hàng
+                        </label>
+                        <input type="datetime-local" name="NgayNhap" class="form-control form-control-lg" value="@Model.NgayNhap.ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-dark">
+                            <i class="fa-solid fa-user-tie text-secondary me-1"></i> Nhân viên lập phiếu
+                        </label>
+                        <input type="text" class="form-control form-control-lg bg-white" value="@ViewBag.CurrentEmployeeName" readonly />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold text-dark">
+                            <i class="fa-solid fa-note-sticky text-secondary me-1"></i> Ghi chú / Số hóa đơn chứng từ kèm theo
+                        </label>
+                        <input type="text" name="GhiChu" value="@Model.GhiChu" class="form-control" placeholder="Ví dụ: Hóa đơn GTGT #00234, Giao xe tải 50H-123.45, kiểm tra mác đạt chuẩn..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Section: Chọn Vật Liệu Cung Cấp & Thêm Nhanh -->
+            <div class="card border border-warning shadow-sm mb-4">
+                <div class="card-header bg-warning bg-opacity-10 py-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fa-solid fa-dolly text-warning me-2"></i>Vật Liệu Cung Cấp (Lọc theo Nhà Cung Cấp & Danh Mục)
+                    </h5>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-secondary">Lọc theo Danh mục:</label>
+                            <select id="categoryFilter" class="form-select">
+                                <option value="">-- Tất cả danh mục --</option>
+                                @foreach (var cat in categories)
+                                {
+                                    <option value="@cat.MaDanhMuc">@cat.TenDanhMuc</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-secondary">Vật liệu cung cấp (*):</label>
+                            <select id="quickProductSelect" class="form-select" disabled>
+                                <option value="">-- Vui lòng chọn Nhà cung cấp trước --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small text-secondary">Số lượng nhập (*):</label>
+                            <input type="number" id="quickQtyInput" class="form-control text-center fw-bold" value="100" min="1" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small text-secondary">Đơn giá nhập (đ) (*):</label>
+                            <input type="number" id="quickPriceInput" class="form-control text-end fw-bold" value="50000" min="0" step="1000" />
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" id="quickAddBtn" class="btn btn-warning w-100 fw-bold shadow-sm" title="Thêm vào bảng">
+                                <i class="fa-solid fa-plus"></i> Thêm
+                            </button>
+                        </div>
+                    </div>
+                    <div id="productInfoTip" class="mt-2 text-muted small d-none">
+                        <i class="fa-solid fa-circle-info text-info me-1"></i>
+                        <span id="productInfoText"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Detail Items Table -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="fa-solid fa-boxes-stacked text-success me-2"></i>Danh sách mặt hàng trong phiếu nhập
+                </h5>
+                <span class="badge bg-primary fs-6" id="itemsCountBadge">0 Mặt hàng</span>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-bordered table-hover align-middle" id="importItemsTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 45px;" class="text-center">STT</th>
+                            <th style="width: 90px;" class="text-center">Mã SP</th>
+                            <th style="min-width: 260px;">Tên vật liệu xây dựng</th>
+                            <th style="width: 140px;">Danh mục</th>
+                            <th style="width: 130px;">Quy cách / ĐVT</th>
+                            <th style="width: 110px;" class="text-center">Tồn hiện tại</th>
+                            <th style="width: 120px;" class="text-center">Số lượng nhập (*)</th>
+                            <th style="width: 160px;" class="text-end">Đơn giá nhập (đ) (*)</th>
+                            <th style="width: 180px;" class="text-end">Thành tiền (đ)</th>
+                            <th style="width: 60px;" class="text-center">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="importItemsTbody">
+                        <tr id="emptyTableNotice">
+                            <td colspan="10" class="text-center py-4 text-muted">
+                                <i class="fa-solid fa-cart-arrow-down fa-2x mb-2 d-block text-secondary opacity-50"></i>
+                                Chưa có mặt hàng nào. Vui lòng chọn <strong>Nhà cung cấp</strong> và thêm vật liệu ở trên.
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-warning fs-5 fw-bold">
+                            <td colspan="8" class="text-end">TỔNG CỘNG THÀNH TIỀN PHIẾU NHẬP:</td>
+                            <td class="text-end text-danger fs-4" id="grandTotalText">0 đ</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <input type="hidden" name="ActionType" id="actionTypeInput" value="Draft" />
+
+            <!-- 4. Submit Controls -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top">
+                <div class="text-muted small">
+                    <i class="fa-solid fa-shield-halved text-success me-1"></i> Hệ thống tự động kiểm tra nhà cung cấp và ghi nhận phiếu an toàn theo Transaction.
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" id="saveDraftBtn" class="btn btn-outline-warning btn-lg fw-bold px-4">
+                        <i class="fa-solid fa-clock me-1"></i> Lưu Bản Nháp (Chưa cộng kho)
+                    </button>
+                    <button type="button" id="saveConfirmBtn" class="btn btn-success btn-lg fw-bold px-4 shadow-sm">
+                        <i class="fa-solid fa-clipboard-check me-1"></i> Lưu &amp; Gửi Chờ Nghiệm Thu (Chưa cộng kho)
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let supplierProducts = [];
+        let rowCount = 0;
+
+        const supplierSelect = document.getElementById('supplierSelect');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const quickProductSelect = document.getElementById('quickProductSelect');
+        const quickQtyInput = document.getElementById('quickQtyInput');
+        const quickPriceInput = document.getElementById('quickPriceInput');
+        const quickAddBtn = document.getElementById('quickAddBtn');
+        const productInfoTip = document.getElementById('productInfoTip');
+        const productInfoText = document.getElementById('productInfoText');
+        const tbody = document.getElementById('importItemsTbody');
+        const grandTotalText = document.getElementById('grandTotalText');
+        const itemsCountBadge = document.getElementById('itemsCountBadge');
+        const emptyNotice = document.getElementById('emptyTableNotice');
+        const actionTypeInput = document.getElementById('actionTypeInput');
+        const importForm = document.getElementById('importForm');
+
+        // Fetch supplier products via AJAX
+        function loadSupplierProducts(supplierId, callback) {
+            if (!supplierId) {
+                supplierProducts = [];
+                renderProductSelectOptions();
+                return;
+            }
+
+            fetch('@Url.Action("GetProductsBySupplier", "ImportManager")?supplierId=' + supplierId)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        supplierProducts = data.products || [];
+                        renderProductSelectOptions();
+                        if (callback) callback();
+                    }
+                })
+                .catch(err => {
+                    console.error('Lỗi khi tải sản phẩm nhà cung cấp:', err);
+                });
+        }
+
+        // Render options in Quick Product Select based on category filter
+        function renderProductSelectOptions() {
+            const selectedCat = categoryFilter.value;
+            quickProductSelect.innerHTML = '';
+
+            if (supplierProducts.length === 0) {
+                quickProductSelect.disabled = true;
+                quickProductSelect.innerHTML = '<option value="">-- Nhà cung cấp chưa có sản phẩm liên kết --</option>';
+                productInfoTip.classList.add('d-none');
+                return;
+            }
+
+            quickProductSelect.disabled = false;
+            let filtered = supplierProducts;
+            if (selectedCat) {
+                filtered = supplierProducts.filter(p => p.maDanhMuc == selectedCat);
+            }
+
+            if (filtered.length === 0) {
+                quickProductSelect.innerHTML = '<option value="">-- Không có sản phẩm nào trong danh mục này --</option>';
+                productInfoTip.classList.add('d-none');
+                return;
+            }
+
+            let html = '<option value="">-- Chọn sản phẩm cần nhập --</option>';
+            filtered.forEach(p => {
+                html += `<option value="${p.maSanPham}">[#${p.maSanPham}] ${p.tenSanPham} - ${p.donViTinh} (Tồn: ${p.soLuongTon})</option>`;
+            });
+            quickProductSelect.innerHTML = html;
+        }
+
+        // Handle supplier selection change
+        supplierSelect.addEventListener('change', function () {
+            const supId = this.value;
+            const existingRows = tbody.querySelectorAll('tr.item-row');
+            if (existingRows.length > 0) {
+                if (confirm('Thay đổi nhà cung cấp sẽ xóa các mặt hàng hiện tại trong phiếu nhập. Bạn có muốn tiếp tục?')) {
+                    existingRows.forEach(r => r.remove());
+                    rowCount = 0;
+                    checkEmptyTable();
+                    recalculateTotals();
+                    loadSupplierProducts(supId);
+                } else {
+                    return;
+                }
+            } else {
+                loadSupplierProducts(supId);
+            }
+        });
+
+        // Filter products by category
+        categoryFilter.addEventListener('change', function () {
+            renderProductSelectOptions();
+        });
+
+        // When product is selected in dropdown
+        quickProductSelect.addEventListener('change', function () {
+            const pId = this.value;
+            const prod = supplierProducts.find(p => p.maSanPham == pId);
+            if (prod) {
+                productInfoTip.classList.remove('d-none');
+                productInfoText.innerHTML = `<strong>Tên vật liệu:</strong> ${prod.tenSanPham} | <strong>Danh mục:</strong> ${prod.tenDanhMuc} | <strong>ĐVT:</strong> ${prod.donViTinh} | <strong>Tồn kho hiện tại:</strong> <span class="badge bg-info text-dark">${prod.soLuongTon} ${prod.donViTinh}</span>`;
+            } else {
+                productInfoTip.classList.add('d-none');
+            }
+        });
+
+        // Add Product Button clicked
+        quickAddBtn.addEventListener('click', function () {
+            const pId = parseInt(quickProductSelect.value);
+            const qty = parseInt(quickQtyInput.value);
+            const price = parseFloat(quickPriceInput.value);
+
+            if (!supplierSelect.value) {
+                alert('Vui lòng chọn Nhà cung cấp trước!');
+                supplierSelect.focus();
+                return;
+            }
+
+            if (!pId || isNaN(pId)) {
+                alert('Vui lòng chọn một vật liệu cung cấp!');
+                quickProductSelect.focus();
+                return;
+            }
+
+            if (!qty || qty <= 0) {
+                alert('Số lượng nhập phải lớn hơn 0!');
+                quickQtyInput.focus();
+                return;
+            }
+
+            if (isNaN(price) || price < 0) {
+                alert('Đơn giá nhập không hợp lệ!');
+                quickPriceInput.focus();
+                return;
+            }
+
+            const prod = supplierProducts.find(p => p.maSanPham == pId);
+            if (!prod) {
+                alert('Sản phẩm không hợp lệ!');
+                return;
+            }
+
+            // Check if product is already in the table
+            const existingRow = tbody.querySelector(`tr.item-row[data-product-id="${pId}"]`);
+            if (existingRow) {
+                const qtyInput = existingRow.querySelector('.qty-input');
+                const currentQty = parseInt(qtyInput.value) || 0;
+                qtyInput.value = currentQty + qty;
+                existingRow.querySelector('.price-input').value = price;
+                recalculateTotals();
+                highlightRow(existingRow);
+                return;
+            }
+
+            // Append new row
+            if (emptyNotice) {
+                emptyNotice.style.display = 'none';
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'item-row';
+            tr.setAttribute('data-product-id', prod.maSanPham);
+            tr.innerHTML = `
+                <td class="text-center fw-bold row-stt">${rowCount + 1}</td>
+                <td class="text-center"><span class="badge bg-secondary">#${prod.maSanPham}</span>
+                    <input type="hidden" name="Items[${rowCount}].MaSanPham" value="${prod.maSanPham}" />
+                </td>
+                <td>
+                    <strong class="text-dark d-block">${prod.tenSanPham}</strong>
+                    <input type="hidden" name="Items[${rowCount}].TenSanPham" value="${prod.tenSanPham}" />
+                </td>
+                <td><span class="badge bg-light text-dark border">${prod.tenDanhMuc}</span></td>
+                <td>
+                    <span class="small text-muted">${prod.moTa ? prod.moTa.substring(0, 30) : '--'}</span><br/>
+                    <span class="badge bg-primary">${prod.donViTinh}</span>
+                    <input type="hidden" name="Items[${rowCount}].DonViTinh" value="${prod.donViTinh}" />
+                </td>
+                <td class="text-center fw-bold text-secondary">${prod.soLuongTon}</td>
+                <td>
+                    <input type="number" name="Items[${rowCount}].SoLuong" class="form-control text-center fw-bold qty-input" value="${qty}" min="1" required />
+                </td>
+                <td>
+                    <input type="number" name="Items[${rowCount}].DonGiaNhap" class="form-control text-end fw-bold price-input" value="${price}" min="0" step="1000" required />
+                </td>
+                <td class="text-end fw-bold text-success fs-6 line-total">
+                    ${(qty * price).toLocaleString('vi-VN')} đ
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Xóa dòng">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+            rowCount++;
+            updateSTT();
+            recalculateTotals();
+            checkEmptyTable();
+            highlightRow(tr);
+        });
+
+        function highlightRow(row) {
+            row.classList.add('table-warning');
+            setTimeout(() => {
+                row.classList.remove('table-warning');
+            }, 800);
+        }
+
+        // Table input listener for changes to quantity or price
+        tbody.addEventListener('input', function (e) {
+            if (e.target.classList.contains('qty-input') || e.target.classList.contains('price-input')) {
+                const tr = e.target.closest('tr');
+                const qty = parseFloat(tr.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(tr.querySelector('.price-input').value) || 0;
+                tr.querySelector('.line-total').textContent = (qty * price).toLocaleString('vi-VN') + ' đ';
+                recalculateTotals();
+            }
+        });
+
+        // Remove row
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('.remove-row-btn');
+            if (btn) {
+                const tr = btn.closest('tr');
+                tr.remove();
+                updateSTT();
+                recalculateTotals();
+                checkEmptyTable();
+            }
+        });
+
+        function updateSTT() {
+            const rows = tbody.querySelectorAll('tr.item-row');
+            rows.forEach((row, idx) => {
+                row.querySelector('.row-stt').textContent = idx + 1;
+                // Update input indices for model binder
+                const hiddenSp = row.querySelector('input[name^="Items["][name$=".MaSanPham"]');
+                const hiddenName = row.querySelector('input[name^="Items["][name$=".TenSanPham"]');
+                const hiddenUnit = row.querySelector('input[name^="Items["][name$=".DonViTinh"]');
+                const qtyInput = row.querySelector('.qty-input');
+                const priceInput = row.querySelector('.price-input');
+
+                if (hiddenSp) hiddenSp.name = `Items[${idx}].MaSanPham`;
+                if (hiddenName) hiddenName.name = `Items[${idx}].TenSanPham`;
+                if (hiddenUnit) hiddenUnit.name = `Items[${idx}].DonViTinh`;
+                if (qtyInput) qtyInput.name = `Items[${idx}].SoLuong`;
+                if (priceInput) priceInput.name = `Items[${idx}].DonGiaNhap`;
+            });
+            rowCount = rows.length;
+            itemsCountBadge.textContent = rowCount + ' Mặt hàng';
+        }
+
+        function checkEmptyTable() {
+            const rows = tbody.querySelectorAll('tr.item-row');
+            if (rows.length === 0) {
+                if (emptyNotice) emptyNotice.style.display = '';
+            } else {
+                if (emptyNotice) emptyNotice.style.display = 'none';
+            }
+        }
+
+        function recalculateTotals() {
+            let total = 0;
+            const rows = tbody.querySelectorAll('tr.item-row');
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                total += (qty * price);
+            });
+            grandTotalText.textContent = total.toLocaleString('vi-VN') + ' đ';
+        }
+
+        // Save Draft
+        document.getElementById('saveDraftBtn').addEventListener('click', function () {
+            const rows = tbody.querySelectorAll('tr.item-row');
+            if (rows.length === 0) {
+                alert('Phiếu nhập phải có ít nhất 1 mặt hàng!');
+                return;
+            }
+            actionTypeInput.value = 'Draft';
+            importForm.submit();
+        });
+
+        // Save & Confirm
+        document.getElementById('saveConfirmBtn').addEventListener('click', function () {
+            const rows = tbody.querySelectorAll('tr.item-row');
+            if (rows.length === 0) {
+                alert('Phiếu nhập phải có ít nhất 1 mặt hàng!');
+                return;
+            }
+            if (confirm('Lưu phiếu nhập này sang trạng thái "Chờ nghiệm thu"? Lưu ý: Tồn kho và Công nợ NCC chỉ được ghi nhận sau khi Thủ kho nghiệm thu thực tế hàng đạt chuẩn.')) {
+                actionTypeInput.value = 'Confirm';
+                importForm.submit();
+            }
+        });
+
+        // If supplier was preselected
+        if (supplierSelect.value) {
+            loadSupplierProducts(supplierSelect.value, function () {
+                @if (ViewBag.PreloadProductId != null)
+                {
+                    <text>
+                    const preloadPid = '@ViewBag.PreloadProductId';
+                    const preloadQty = '@(ViewBag.PreloadQty ?? 100)';
+                    const preloadPrice = '@(ViewBag.PreloadPrice ?? 100000)';
+                    if (preloadPid && quickProductSelect) {
+                        quickProductSelect.value = preloadPid;
+                        quickProductSelect.dispatchEvent(new Event('change'));
+                        if (quickQtyInput) quickQtyInput.value = preloadQty;
+                        if (quickPriceInput) quickPriceInput.value = preloadPrice;
+                        if (quickAddBtn) quickAddBtn.click();
+                    }
+                    </text>
+                }
+            });
+        }
+    });
+</script>

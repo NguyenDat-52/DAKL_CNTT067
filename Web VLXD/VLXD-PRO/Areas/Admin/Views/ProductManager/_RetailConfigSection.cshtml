@@ -1,0 +1,226 @@
+﻿@model VLXD_PRO.Models.SanPham
+@{
+    bool allowRetail = Model == null || Model.ChoPhepBanLe;
+    bool limitQty = Model != null && Model.ApDungGioiHan;
+    var retailMethods = ViewBag.RetailMethods as List<VLXD_PRO.Models.QuyDoiDonVi> ?? new List<VLXD_PRO.Models.QuyDoiDonVi>();
+    var unitOptions = ViewBag.Units as List<VLXD_PRO.Models.DonViTinh> ?? new List<VLXD_PRO.Models.DonViTinh>();
+}
+
+<!-- CÀI ĐẶT BÁN LẺ & PHƯƠNG THỨC QUY ĐỔI BÁN LẺ + GIỚI HẠN SỐ LƯỢNG MUA -->
+<div class="card border rounded-3 p-3 bg-light mb-3">
+    <label class="form-label fw-bold mb-2">
+        <i class="fa-solid fa-sliders text-warning me-1"></i> Cài Đặt Bán Lẻ &amp; Giới Hạn Số Lượng Đặt Mua
+    </label>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="form-check form-switch p-2 ps-5 border rounded-3 bg-white">
+                <input class="form-check-input" type="checkbox" name="ChoPhepBanLe" value="true" id="chkChoPhepBanLe" @(allowRetail ? "checked" : "") />
+                <input type="hidden" name="ChoPhepBanLe" value="false" />
+                <label class="form-check-label fw-bold text-dark" for="chkChoPhepBanLe">
+                    Cho phép bán lẻ
+                </label>
+                <small class="text-muted d-block extra-small">Khi bật, tự động mở cấu hình phương thức bán lẻ &amp; quy đổi đơn vị lẻ.</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-check form-switch p-2 ps-5 border rounded-3 bg-white">
+                <input class="form-check-input" type="checkbox" name="ApDungGioiHan" value="true" id="chkApDungGioiHan" @(limitQty ? "checked" : "") />
+                <input type="hidden" name="ApDungGioiHan" value="false" />
+                <label class="form-check-label fw-bold text-dark" for="chkApDungGioiHan">
+                    Áp dụng giới hạn số lượng đặt mua
+                </label>
+                <small class="text-muted d-block extra-small">Quy định số lượng tối thiểu (Min) và tối đa (Max) trên một đơn hàng.</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHẦN CẤU HÌNH PHƯƠNG THỨC BÁN LẺ (HIỂN THỊ TỰ ĐỘNG KHI BẬT BÁN LẺ) -->
+    <div id="boxRetailMethods" class="mt-3 p-3 bg-white border rounded-3 @(allowRetail ? "" : "d-none")">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h6 class="fw-bold text-primary mb-0">
+                    <i class="fa-solid fa-scale-unbalanced-flip me-1 text-warning"></i>Phương Thức Bán Lẻ / Quy Đổi Đơn Vị Lẻ
+                </h6>
+                <small class="text-muted">Ví dụ: Đơn vị chính là <strong>Thùng</strong>, cấu hình bán lẻ từng <strong>Viên</strong> (hệ số 4) hoặc <strong>Bao &rarr; kg</strong> (hệ số 50).</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnAddRetailMethod">
+                <i class="fa-solid fa-plus me-1"></i> Thêm phương thức bán lẻ
+            </button>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+            <span class="small fw-semibold text-muted me-1"><i class="fa-solid fa-wand-magic-sparkles text-warning me-1"></i>Gợi ý nhanh:</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-retail-preset" data-unit="viên" data-factor="4" data-note="Bán lẻ theo viên (tách từ thùng 4 viên)">Gạch: Thùng &rarr; Viên (x4)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-retail-preset" data-unit="kg" data-factor="50" data-note="Bán lẻ theo kilôgam (chiết từ bao 50 kg)">Xi măng: Bao &rarr; kg (x50)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-retail-preset" data-unit="lít" data-factor="18" data-note="Bán lẻ theo lít (chiết từ thùng 18 L)">Sơn: Thùng &rarr; lít (x18)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-retail-preset" data-unit="m" data-factor="4" data-note="Cắt lẻ theo mét (từ cây ống 4 m)">Ống/Thép: Cây &rarr; m (x4)</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" id="retailMethodsTable">
+                <thead class="table-light extra-small">
+                    <tr>
+                        <th style="width: 170px;">Đơn vị bán lẻ (*)</th>
+                        <th style="width: 170px;">Hệ số (1 ĐV chính = ? ĐV lẻ)</th>
+                        <th style="width: 165px;">Giá bán lẻ (VNĐ) (*)</th>
+                        <th>Ghi chú phương thức</th>
+                        <th style="width: 55px;" class="text-center">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rm in retailMethods)
+                    {
+                        <tr>
+                            <td>
+                                <select name="retailUnits" class="form-select form-select-sm vlx-unit-select retail-unit-field">
+                                    <option value="">-- Chọn ĐVT --</option>
+                                    @foreach (var u in unitOptions)
+                                    {
+                                        <option value="@u.TenDonVi" data-id="@u.MaDonVi" @(string.Equals(rm.TenDonViQuyDoi, u.TenDonVi, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@u.TenDonVi</option>
+                                    }
+                                    @if (!string.IsNullOrEmpty(rm.TenDonViQuyDoi) && !unitOptions.Any(u => string.Equals(u.TenDonVi, rm.TenDonViQuyDoi, StringComparison.OrdinalIgnoreCase)))
+                                    {
+                                        <option value="@rm.TenDonViQuyDoi" data-id="0" selected>@rm.TenDonViQuyDoi</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" name="retailFactors" class="form-control form-control-sm retail-factor-field" value="@rm.HeSoQuyDoi.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" min="0.01" step="0.01" />
+                            </td>
+                            <td>
+                                <input type="number" name="retailPrices" class="form-control form-control-sm fw-bold text-danger retail-price-field" value="@rm.GiaBanQuyDoi.ToString("0")" min="100" step="500" />
+                            </td>
+                            <td>
+                                <input type="text" name="retailNotes" class="form-control form-control-sm retail-note-field" value="@rm.GhiChu" placeholder="Ghi chú..." />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-retail" title="Xóa">&times;</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <small class="text-muted d-block mt-2 extra-small">
+            <i class="fa-solid fa-circle-info me-1 text-info"></i>Nếu không thêm quy đổi phụ ở trên, sản phẩm vẫn cho phép mua lẻ trực tiếp theo <strong>Đơn vị tính chính</strong>.
+        </small>
+    </div>
+
+    <div id="boxWholesaleNote" class="mt-2 px-3 py-2 bg-white border border-warning rounded-3 small text-muted @(allowRetail ? "d-none" : "")">
+        <i class="fa-solid fa-warehouse text-warning me-1"></i>Sản phẩm đang ở chế độ <strong>Chỉ bán sỉ / theo lô</strong> (các phương thức bán lẻ được ẩn).
+    </div>
+
+    <!-- GIỚI HẠN SỐ LƯỢNG MUA -->
+    <div id="boxLimitQty" class="row g-3 mt-1 @(limitQty ? "" : "d-none")">
+        <div class="col-md-6">
+            <label class="form-label fw-bold small text-dark" for="txtSoLuongToiThieu">
+                Số lượng mua tối thiểu (Min)
+            </label>
+            <input type="number" name="SoLuongToiThieu" id="txtSoLuongToiThieu" class="form-control" placeholder="Ví dụ: 10, 50, 100..." value="@(Model != null ? Model.SoLuongToiThieu : null)" min="1" />
+            <span class="form-text text-muted extra-small">Khách hàng bắt buộc phải đặt từ số lượng này trở lên.</span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-bold small text-dark" for="txtSoLuongToiDa">
+                Số lượng mua tối đa (Max)
+            </label>
+            <input type="number" name="SoLuongToiDa" id="txtSoLuongToiDa" class="form-control" placeholder="Ví dụ: 500, 1000..." value="@(Model != null ? Model.SoLuongToiDa : null)" min="1" />
+            <span class="form-text text-muted extra-small">Giới hạn số lượng tối đa trên một đơn hàng.</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const chkRetail = document.getElementById('chkChoPhepBanLe');
+        const boxRetail = document.getElementById('boxRetailMethods');
+        const boxWholesaleNote = document.getElementById('boxWholesaleNote');
+        const chkLimit = document.getElementById('chkApDungGioiHan');
+        const boxLimit = document.getElementById('boxLimitQty');
+        const tbodyRetail = document.querySelector('#retailMethodsTable tbody');
+        const btnAddRetail = document.getElementById('btnAddRetailMethod');
+
+        function toggleRetailVisibility() {
+            const on = chkRetail && chkRetail.checked;
+            if (boxRetail) {
+                boxRetail.classList.toggle('d-none', !on);
+                boxRetail.querySelectorAll('input, select').forEach(function (el) {
+                    el.disabled = !on;
+                });
+            }
+            if (boxWholesaleNote) {
+                boxWholesaleNote.classList.toggle('d-none', on);
+            }
+        }
+
+        if (chkRetail) {
+            chkRetail.addEventListener('change', toggleRetailVisibility);
+            toggleRetailVisibility();
+        }
+
+        if (chkLimit && boxLimit) {
+            chkLimit.addEventListener('change', function () {
+                boxLimit.classList.toggle('d-none', !chkLimit.checked);
+            });
+        }
+
+        function appendRetailRow(presetUnit, presetFactor, presetNote) {
+            if (!tbodyRetail) return;
+            const tr = document.createElement('tr');
+            const basePriceInput = document.querySelector('input[name="giaBan"]');
+            const basePrice = basePriceInput ? (parseFloat(basePriceInput.value) || 0) : 0;
+            const factorVal = presetFactor || 1;
+            const suggestedPrice = basePrice > 0 ? Math.max(500, Math.round((basePrice / factorVal) / 500) * 500) : '';
+
+            tr.innerHTML = `
+                <td>
+                    <select name="retailUnits" class="form-select form-select-sm vlx-unit-select retail-unit-field"></select>
+                </td>
+                <td>
+                    <input type="number" name="retailFactors" class="form-control form-control-sm retail-factor-field" value="${factorVal}" min="0.01" step="0.01" />
+                </td>
+                <td>
+                    <input type="number" name="retailPrices" class="form-control form-control-sm fw-bold text-danger retail-price-field" value="${suggestedPrice}" placeholder="Giá bán lẻ..." min="100" step="500" />
+                </td>
+                <td>
+                    <input type="text" name="retailNotes" class="form-control form-control-sm retail-note-field" value="${presetNote || ''}" placeholder="Ghi chú phương thức bán lẻ..." />
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-retail" title="Xóa">&times;</button>
+                </td>
+            `;
+            tbodyRetail.appendChild(tr);
+
+            if (window.VlxCatalogCrud) {
+                window.VlxCatalogCrud.refreshAll('unit', presetUnit || '', tr.querySelector('.vlx-unit-select'));
+            }
+        }
+
+        if (btnAddRetail) {
+            btnAddRetail.addEventListener('click', function () {
+                appendRetailRow('', 1, '');
+            });
+        }
+
+        document.querySelectorAll('.btn-retail-preset').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (chkRetail && !chkRetail.checked) {
+                    chkRetail.checked = true;
+                    toggleRetailVisibility();
+                }
+                appendRetailRow(
+                    btn.getAttribute('data-unit') || '',
+                    parseFloat(btn.getAttribute('data-factor') || '1'),
+                    btn.getAttribute('data-note') || ''
+                );
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            const rmBtn = e.target.closest('.btn-remove-retail');
+            if (rmBtn) {
+                const tr = rmBtn.closest('tr');
+                if (tr) tr.remove();
+            }
+        });
+    });
+</script>

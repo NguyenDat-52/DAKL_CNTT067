@@ -1,0 +1,507 @@
+﻿@model List<VLXD_PRO.Models.SanPham>
+@{
+    ViewBag.Title = "Quản lý Sản phẩm Vật liệu";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var userSession = Session["TaiKhoan"] as VLXD_PRO.Models.TaiKhoan;
+    bool isAdmin = userSession != null && userSession.VaiTro == "ADMIN";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-boxes-stacked text-warning me-2"></i>Quản lý Sản phẩm Vật liệu Xây dựng</h3>
+        <p class="text-muted mb-0 small">Thêm, sửa, cập nhật tồn kho và điều chỉnh giá bán sản phẩm.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="@Url.Action("Index", "CatalogManager")" class="btn btn-outline-primary fw-bold shadow-sm">
+            <i class="fa-solid fa-tags me-1"></i> Danh mục, Quy cách &amp; ĐVT
+        </a>
+        <a href="@Url.Action("InventoryMovement", "ProductManager")" class="btn btn-outline-info text-dark fw-bold shadow-sm">
+            <i class="fa-solid fa-chart-column me-1 text-info"></i> Biến động tồn kho
+        </a>
+        <a href="@Url.Action("CreateBatch", "ProductManager")" class="btn btn-outline-dark fw-bold shadow-sm">
+            <i class="fa-solid fa-list-check me-1"></i> Thêm nhiều SP
+        </a>
+        <button type="button" class="btn btn-outline-warning text-dark fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#quickCreateProductModal">
+            <i class="fa-solid fa-bolt me-1 text-warning"></i> + Thêm nhanh
+        </button>
+        <a href="@Url.Action("Create", "ProductManager")" class="btn btn-warning fw-bold shadow-sm">
+            <i class="fa-solid fa-plus me-1"></i> Thêm sản phẩm
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Search & Filter Card -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        @using (Html.BeginForm("Index", "ProductManager", FormMethod.Get, new { @class = "row g-2 align-items-center" }))
+        {
+            <div class="col-md-5">
+                <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control" placeholder="Tìm theo tên sản phẩm, quy cách..." />
+            </div>
+            <div class="col-md-4">
+                <select name="categoryId" class="form-select">
+                    <option value="">-- Tất cả danh mục --</option>
+                    @foreach (var cat in (List<VLXD_PRO.Models.DanhMuc>)ViewBag.Categories)
+                    {
+                        <option value="@cat.MaDanhMuc" @(ViewBag.CurrentCategory == cat.MaDanhMuc ? "selected" : "")>@cat.TenDanhMuc</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark w-100 fw-bold">Lọc</button>
+                <a href="@Url.Action("Index", "ProductManager")" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>#ID</th>
+                    <th>Hình ảnh</th>
+                    <th>Tên vật liệu</th>
+                    <th>Danh mục</th>
+                    <th class="text-center">ĐVT</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th class="text-end">Giá bán hiện tại</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    var activeGia = p.GiaBans.Where(g => g.TrangThai).OrderByDescending(g => g.TuNgay).FirstOrDefault();
+                    decimal gia = activeGia != null ? activeGia.Gia : 0;
+
+                    <tr>
+                        <td><strong>#@p.MaSanPham</strong></td>
+                        <td>
+                            <img src="@(string.IsNullOrEmpty(p.HinhAnh) ? "./Content/images/products/no-image.jpg" : p.HinhAnh)" class="rounded border shadow-sm" style="width: 48px; height: 48px; object-fit: cover;" alt="@p.TenSanPham" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                        </td>
+                        <td>
+                            <a href="@Url.Action("Detail", "Product", new { area = "", id = p.MaSanPham })" target="_blank" class="fw-bold text-dark text-decoration-none">
+                                @p.TenSanPham
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(p.TenQuyCach))
+                            {
+                                <div class="text-muted extra-small mt-1">
+                                    <i class="fa-solid fa-ruler-combined text-info me-1"></i>@p.TenQuyCach
+                                </div>
+                            }
+                            @if (p.BienTheSanPhams != null && p.BienTheSanPhams.Any(v => v.TrangThai))
+                            {
+                                <span class="badge bg-warning text-dark small ms-1" title="Sản phẩm có nhiều quy cách / biến thể">
+                                    <i class="fa-solid fa-layer-group me-1"></i>@p.BienTheSanPhams.Count(v => v.TrangThai) quy cách
+                                </span>
+                            }
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@p.DanhMuc.TenDanhMuc</span></td>
+                        <td class="text-center">@p.DonViTinh</td>
+                        <td class="text-center">
+                            @if (p.SoLuongTon <= 10)
+                            {
+                                <span class="badge bg-danger">@p.SoLuongTon (Sắp hết)</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@p.SoLuongTon</span>
+                            }
+                        </td>
+                        <td class="text-end fw-bold text-danger">@gia.ToString("N0") đ</td>
+                        <td class="text-center">
+                            @if (p.TrangThai)
+                            {
+                                <span class="badge bg-success">Đang bán</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Ẩn / Ngừng</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a href="@Url.Action("Edit", "ProductManager", new { id = p.MaSanPham })" class="btn btn-outline-primary btn-sm me-1" title="Chỉnh sửa">
+                                <i class="fa-solid fa-pen-to-square"></i> Sửa
+                            </a>
+                            @using (Html.BeginForm("ToggleStatus", "ProductManager", new { id = p.MaSanPham }, FormMethod.Post, new { style = "display:inline-block;" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-secondary btn-sm me-1" title="Ẩn/Hiện">
+                                    <i class="fa-solid fa-eye-slash"></i> @(p.TrangThai ? "Ẩn" : "Hiện")
+                                </button>
+                            }
+                            @if (isAdmin)
+                            {
+                                using (Html.BeginForm("Delete", "ProductManager", new { id = p.MaSanPham }, FormMethod.Post, new { style = "display:inline-block;" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này?');" title="Xóa (ADMIN)">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL THÊM SẢN PHẨM NHANH (KÈM NHIỀU QUY CÁCH / BIẾN THỂ) -->
+<div class="modal fade" id="quickCreateProductModal" tabindex="-1" aria-labelledby="quickCreateProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark py-3">
+                <h5 class="modal-title fw-bold" id="quickCreateProductModalLabel">
+                    <i class="fa-solid fa-bolt me-2"></i>Thêm Sản Phẩm Vật Liệu Nhanh (Đa Quy Cách)
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="quickProductForm">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Tên sản phẩm vật liệu <span class="text-danger">*</span></label>
+                            <input type="text" id="qpTenSanPham" class="form-control" placeholder="Ví dụ: Ống nhựa PVC Tiền Phong" required />
+                        </div>
+                        <div class="col-md-3 vlx-crud-group">
+                            <label class="form-label fw-bold small d-flex justify-content-between align-items-center mb-1">
+                                <span>Loại SP <span class="text-danger">*</span></span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="add" data-select-id="qpMaDanhMuc" title="Thêm loại"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="edit" data-select-id="qpMaDanhMuc" title="Sửa loại"><i class="fa-solid fa-pen"></i></button>
+                                </span>
+                            </label>
+                            <select id="qpMaDanhMuc" class="form-select vlx-cat-select" data-placeholder="-- Chọn danh mục --" required>
+                                <option value="">-- Chọn danh mục --</option>
+                                @foreach (var cat in (List<VLXD_PRO.Models.DanhMuc>)ViewBag.Categories)
+                                {
+                                    <option value="@cat.MaDanhMuc">@cat.TenDanhMuc</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3 vlx-crud-group">
+                            <label class="form-label fw-bold small d-flex justify-content-between align-items-center mb-1">
+                                <span>Quy cách</span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="add" data-select-id="qpMaQuyCach" title="Thêm quy cách"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="edit" data-select-id="qpMaQuyCach" title="Sửa quy cách"><i class="fa-solid fa-pen"></i></button>
+                                </span>
+                            </label>
+                            <select id="qpMaQuyCach" class="form-select vlx-spec-select" data-placeholder="-- Chọn quy cách --">
+                                <option value="">-- Chọn quy cách --</option>
+                                @foreach (var sp in (List<VLXD_PRO.Models.QuyCachKyThuat>)ViewBag.Specs)
+                                {
+                                    <option value="@sp.MaQuyCach" data-id="@sp.MaQuyCach" data-cat="@(sp.MaDanhMuc ?? 0)" data-name="@sp.TenQuyCach">@sp.TenQuyCach</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5 vlx-crud-group">
+                            <label class="form-label fw-bold small d-flex justify-content-between align-items-center mb-1">
+                                <span>Đơn vị tính <span class="text-danger">*</span></span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="add" data-select-id="qpDonViTinh" title="Thêm ĐVT"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="edit" data-select-id="qpDonViTinh" title="Sửa ĐVT"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="delete" data-select-id="qpDonViTinh" title="Xóa ĐVT"><i class="fa-solid fa-trash"></i></button>
+                                </span>
+                            </label>
+                            <select id="qpDonViTinh" class="form-select vlx-unit-select fw-bold text-primary" data-placeholder="-- Chọn ĐVT --" required>
+                                <option value="">-- Chọn ĐVT --</option>
+                                @foreach (var u in (List<VLXD_PRO.Models.DonViTinh>)ViewBag.Units)
+                                {
+                                    <option value="@u.TenDonVi" data-id="@u.MaDonVi">@u.TenDonVi</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Giá bán cơ sở (đ) <span class="text-danger">*</span></label>
+                            <input type="number" id="qpGiaBan" class="form-control fw-bold text-danger" placeholder="Ví dụ: 120000" min="1000" step="500" required />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch p-2 ps-5 border rounded bg-light w-100 mb-0">
+                                <input class="form-check-input" type="checkbox" id="qpChoPhepBanLe" checked />
+                                <label class="form-check-label small fw-bold" for="qpChoPhepBanLe">Cho phép bán lẻ</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HÌNH ẢNH SẢN PHẨM: UPLOAD HOẶC NHẬP URL HOẶC CHỌN MẪU -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <label class="form-label fw-bold mb-2 small"><i class="fa-solid fa-image text-primary me-1"></i>Hình ảnh sản phẩm</label>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-3 text-center">
+                                <div class="border rounded bg-white p-1 d-flex align-items-center justify-content-center shadow-sm" style="height: 85px;">
+                                    <img id="qpImagePreview" src="./Content/images/products/no-image.jpg" class="img-fluid rounded" style="max-height: 75px; object-fit: contain;" alt="Xem trước" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                                </div>
+                                <small class="text-muted extra-small d-block mt-1">Xem trước</small>
+                            </div>
+                            <div class="col-9">
+                                <div class="input-group input-group-sm mb-1">
+                                    <input type="file" id="qpImageFile" class="form-control form-control-sm" accept="image/*" />
+                                    <button type="button" class="btn btn-outline-primary" id="btnUploadQpImage"><i class="fa-solid fa-upload"></i> Upload</button>
+                                </div>
+                                <input type="text" id="qpHinhAnh" class="form-control form-control-sm" placeholder="./Content/images/products/... hoặc URL https://..." />
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/xi-mang-ha-tien.jpg">Xi măng</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/cat-vang.jpg">Cát vàng</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/da-1x2.jpg">Đá 1x2</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/gach-4-lo.jpg">Gạch 4 lỗ</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/thep-hoa-phat-d10.jpg">Thép</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/son-dulux-ngoai-that.jpg">Sơn</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 extra-small qp-preset" data-url="./Content/images/products/ong-nuoc-pvc.jpg">Ống PVC</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VARIANTS BUILDER SECTION (PART 1) -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">
+                                    <i class="fa-solid fa-layer-group text-warning me-1"></i>Biến Thể Sản Phẩm (Tùy chọn)
+                                </h6>
+                                <small class="text-muted">Giá nhập và tồn kho mặc định = 0 (cập nhật qua Quản lý nhập hàng).</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnAddQuickVariant">
+                                <i class="fa-solid fa-plus me-1"></i>Thêm biến thể
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered bg-white align-middle mb-0" id="quickVariantsTable">
+                                <thead class="table-secondary extra-small">
+                                    <tr>
+                                        <th>Tên Biến Thể / Phân Loại</th>
+                                        <th style="width: 150px;">Mã SKU</th>
+                                        <th style="width: 150px;">Giá Bán Riêng (đ)</th>
+                                        <th style="width: 50px;" class="text-center">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic rows added here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Mô tả / Thông số kỹ thuật</label>
+                        <textarea id="qpMoTa" class="form-control" rows="2" placeholder="Thông số kỹ thuật, tiêu chuẩn sản xuất..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-warning btn-sm fw-bold px-3 text-dark" id="btnSubmitQuickProduct">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu sản phẩm ngay
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.Partial("_QuickCatalogModals")
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            if (window.VlxCatalogCrud) {
+                window.VlxCatalogCrud.init(@Html.Raw(ViewBag.CatalogJson ?? "{}"));
+            }
+
+            // Add variant row
+            $('#btnAddQuickVariant').on('click', function () {
+                var rowIdx = $('#quickVariantsTable tbody tr').length + 1;
+                var basePrice = $('#qpGiaBan').val() || '';
+                var rowHtml = `
+                    <tr>
+                        <td>
+                            <input type="text" class="form-control form-control-sm qp-v-name" placeholder="Ví dụ: Loại 60x60" required />
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm qp-v-sku" placeholder="SKU-` + rowIdx + `" />
+                        </td>
+                        <td>
+                            <input type="number" class="form-control form-control-sm qp-v-price" value="` + basePrice + `" min="1000" step="500" required />
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-v" title="Xóa dòng">&times;</button>
+                        </td>
+                    </tr>
+                `;
+                $('#quickVariantsTable tbody').append(rowHtml);
+            });
+
+            // Remove variant row
+            $(document).on('click', '.btn-remove-v', function () {
+                $(this).closest('tr').remove();
+            });
+
+            // Submit Quick Product Form
+            $('#btnSubmitQuickProduct').on('click', function () {
+                var name = $('#qpTenSanPham').val().trim();
+                var catId = $('#qpMaDanhMuc').val();
+                var specId = $('#qpMaQuyCach').val();
+                var specOpt = document.getElementById('qpMaQuyCach');
+                var specName = (specOpt && specOpt.selectedIndex > 0 && specOpt.options[specOpt.selectedIndex].dataset)
+                    ? (specOpt.options[specOpt.selectedIndex].dataset.name || '') : '';
+                var unit = $('#qpDonViTinh').val().trim();
+                var price = parseFloat($('#qpGiaBan').val());
+                var allowRetail = $('#qpChoPhepBanLe').is(':checked');
+                var img = $('#qpHinhAnh').val().trim();
+                var desc = $('#qpMoTa').val().trim();
+
+                if (!name) {
+                    alert('Vui lòng nhập tên sản phẩm.');
+                    $('#qpTenSanPham').focus();
+                    return;
+                }
+                if (!catId) {
+                    alert('Vui lòng chọn loại sản phẩm.');
+                    $('#qpMaDanhMuc').focus();
+                    return;
+                }
+                if (!unit) {
+                    alert('Vui lòng chọn đơn vị tính.');
+                    $('#qpDonViTinh').focus();
+                    return;
+                }
+                if (!price || price <= 0) {
+                    alert('Vui lòng nhập giá bán hợp lệ.');
+                    $('#qpGiaBan').focus();
+                    return;
+                }
+
+                // Gather variants
+                var variantNames = [];
+                var variantSkus = [];
+                var variantPrices = [];
+
+                $('#quickVariantsTable tbody tr').each(function () {
+                    var vName = $(this).find('.qp-v-name').val().trim();
+                    if (vName) {
+                        variantNames.push(vName);
+                        variantSkus.push($(this).find('.qp-v-sku').val().trim());
+                        variantPrices.push(parseFloat($(this).find('.qp-v-price').val()) || price);
+                    }
+                });
+
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang lưu...');
+
+                $.ajax({
+                    url: '@Url.Action("QuickCreateJson", "ProductManager")',
+                    type: 'POST',
+                    data: {
+                        tenSanPham: name,
+                        maDanhMuc: catId,
+                        maQuyCach: specId || null,
+                        tenQuyCach: specName,
+                        donViTinh: unit,
+                        giaBan: price,
+                        choPhepBanLe: allowRetail,
+                        hinhAnh: img,
+                        moTa: desc,
+                        variantNames: variantNames,
+                        variantSkus: variantSkus,
+                        variantPrices: variantPrices
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            alert(res.message || 'Đã thêm sản phẩm thành công!');
+                            location.reload();
+                        } else {
+                            alert(res.message || 'Lỗi khi lưu sản phẩm.');
+                            btn.prop('disabled', false).html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu sản phẩm ngay');
+                        }
+                    },
+                    error: function () {
+                        alert('Lỗi kết nối khi gửi yêu cầu.');
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-floppy-disk me-1"></i> Lưu sản phẩm ngay');
+                    }
+                });
+            });
+
+            // Quick Product Image Preview & Presets & Upload
+            $('#qpHinhAnh').on('input', function () {
+                var val = $(this).val().trim();
+                $('#qpImagePreview').attr('src', val ? val : './Content/images/products/no-image.jpg');
+            });
+
+            $('.qp-preset').on('click', function () {
+                var url = $(this).data('url');
+                $('#qpHinhAnh').val(url);
+                $('#qpImagePreview').attr('src', url);
+            });
+
+            $('#btnUploadQpImage').on('click', function () {
+                var fileInput = document.getElementById('qpImageFile');
+                if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                    alert('Vui lòng chọn 1 tệp hình ảnh từ máy tính trước khi bấm Upload.');
+                    return;
+                }
+                var formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i>');
+
+                $.ajax({
+                    url: '@Url.Action("UploadProductImage", "ProductManager")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-upload"></i> Upload');
+                        if (res.success) {
+                            $('#qpHinhAnh').val(res.url);
+                            $('#qpImagePreview').attr('src', res.url);
+                            alert('Upload ảnh thành công!');
+                        } else {
+                            alert(res.message || 'Lỗi upload ảnh.');
+                        }
+                    },
+                    error: function () {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-upload"></i> Upload');
+                        alert('Lỗi kết nối khi tải ảnh.');
+                    }
+                });
+            });
+
+            // Auto-suggest image when category selected if empty
+            $('#qpMaDanhMuc').on('change', function () {
+                var catId = parseInt($(this).val()) || 0;
+                var currentImg = $('#qpHinhAnh').val().trim();
+                if (!currentImg || currentImg.indexOf('./Content/images/products/') === 0) {
+                    var defaultImg = './Content/images/products/no-image.jpg';
+                    if (catId === 1) defaultImg = './Content/images/products/xi-mang-ha-tien.jpg';
+                    else if (catId === 2) defaultImg = './Content/images/products/cat-vang.jpg';
+                    else if (catId === 3) defaultImg = './Content/images/products/da-1x2.jpg';
+                    else if (catId === 4) defaultImg = './Content/images/products/gach-4-lo.jpg';
+                    else if (catId === 5) defaultImg = './Content/images/products/thep-hoa-phat-d10.jpg';
+                    else if (catId === 6) defaultImg = './Content/images/products/son-dulux-ngoai-that.jpg';
+                    else if (catId === 7) defaultImg = './Content/images/products/ong-nuoc-pvc.jpg';
+                    $('#qpHinhAnh').val(defaultImg);
+                    $('#qpImagePreview').attr('src', defaultImg);
+                }
+            });
+        });
+    </script>
+}

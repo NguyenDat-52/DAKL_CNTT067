@@ -1,0 +1,486 @@
+﻿﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="@Url.Content("~/")">
+    <title>@ViewBag.Title - VLXD-PRO | Vật Liệu Xây Dựng Chất Lượng</title>
+
+    <!-- FontAwesome 6 CDN for modern construction icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Google Fonts: Inter -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+
+    <!-- Bootstrap 5.2.3 CSS CDN fallback & local bundle -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.2.3/css/bootstrap.min.css" integrity="sha512-SbiR/eusphKoMVVXysTKG/7VseWii+Y3FdHrt0EpKwgToYSF7LMQDapiWLcxuh54hxSU9na3t113Yv6vMztc+w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    @{
+        var httpContextWrapper = new HttpContextWrapper(HttpContext.Current);
+        var layoutTk = VLXD_PRO.Security.TabSessionManager.GetCurrentTaiKhoan(httpContextWrapper) ?? Session["TaiKhoan"] as VLXD_PRO.Models.TaiKhoan;
+        var layoutNv = VLXD_PRO.Security.TabSessionManager.GetCurrentNhanVien(httpContextWrapper) ?? Session["NhanVien"] as VLXD_PRO.Models.NhanVien;
+        var layoutKh = VLXD_PRO.Security.TabSessionManager.GetCurrentKhachHang(httpContextWrapper) ?? Session["KhachHang"] as VLXD_PRO.Models.KhachHang;
+
+        bool isLayoutAdmin = layoutTk != null && VLXD_PRO.Security.RoleConstants.IsAdmin(layoutTk.VaiTro);
+        bool isLayoutSales = layoutTk != null && VLXD_PRO.Security.RoleConstants.IsSales(layoutTk.VaiTro);
+        bool isLayoutShipper = layoutTk != null && VLXD_PRO.Security.RoleConstants.IsShipper(layoutTk.VaiTro);
+        bool isLayoutStaffOrAdmin = isLayoutAdmin || isLayoutSales || isLayoutShipper;
+    }
+
+    <!-- Top Utility Bar -->
+    <div class="vlxd-top-bar d-none d-md-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="fa-solid fa-phone me-1 text-warning"></i> Hotline đặt hàng: <strong>1900 6868 - 0908.123.456</strong></span>
+                <span class="text-secondary">|</span>
+                <span><i class="fa-solid fa-location-dot me-1 text-warning"></i> Kho hàng: 123 Lê Văn Việt, TP. Thủ Đức, TP.HCM</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="@Url.Action("Tracking", "Order")" class="text-light text-decoration-none"><i class="fa-solid fa-truck-fast text-info me-1"></i> Tra cứu đơn hàng</a>
+                @if (isLayoutAdmin)
+                {
+                    <span class="text-secondary">|</span>
+                    <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="text-warning text-decoration-none fw-bold">
+                        <i class="fa-solid fa-user-shield me-1"></i> Trang Quản Trị (Admin)
+                    </a>
+                }
+                else if (isLayoutSales)
+                {
+                    <span class="text-secondary">|</span>
+                    <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="text-info text-decoration-none fw-bold">
+                        <i class="fa-solid fa-briefcase me-1"></i> Khu Vực Bán Hàng
+                    </a>
+                }
+                else if (isLayoutShipper)
+                {
+                    <span class="text-secondary">|</span>
+                    <a href="@Url.Action("Index", "DeliveryManager", new { area = "Admin" })" class="text-info text-decoration-none fw-bold">
+                        <i class="fa-solid fa-truck-fast me-1"></i> Lịch Trình Giao Hàng
+                    </a>
+                }
+                <span class="text-secondary">|</span>
+                @if (layoutTk != null)
+                {
+                    <span class="text-warning fw-bold"><i class="fa-solid fa-user-check me-1"></i>@layoutTk.TenDangNhap</span>
+                    <a href="@Url.Action("Logout", "Account")" class="text-danger text-decoration-none ms-1" title="Đăng xuất"><i class="fa-solid fa-right-from-bracket"></i></a>
+                }
+                else
+                {
+                    <a href="@Url.Action("Login", "Account")" class="text-warning text-decoration-none fw-bold"><i class="fa-solid fa-right-to-bracket me-1"></i> Đăng nhập</a>
+                    <span class="text-secondary">/</span>
+                    <a href="@Url.Action("Register", "Account")" class="text-light text-decoration-none">Đăng ký</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Header -->
+    <header class="vlxd-header position-relative" style="z-index: 1040;">
+        <div class="container">
+            <div class="row align-items-center g-3">
+                <!-- Branding Logo -->
+                <div class="col-lg-3 col-md-4 col-6">
+                    <a href="@Url.Action("Index", "Home", new { area = "" })" class="vlxd-logo text-decoration-none d-flex align-items-center gap-2">
+                        <div class="bg-warning text-dark p-2 rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;">
+                            <i class="fa-solid fa-trowel-bricks fs-4"></i>
+                        </div>
+                        <div class="d-flex flex-column lh-1">
+                            <div class="fw-extrabold text-white fs-3 d-flex align-items-center gap-2">
+                                VLXD-PRO
+                                <span class="badge-pro">PRO</span>
+                            </div>
+                            <span class="vlxd-slogan d-none d-sm-block">Vật liệu xây dựng – Chất lượng cho mọi công trình</span>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Global Search Box -->
+                <div class="col-lg-6 col-md-5 d-none d-md-block">
+                    @using (Html.BeginForm("Index", "Product", FormMethod.Get, new { @class = "vlxd-search-box position-relative w-100" }))
+                    {
+                        <div class="input-group">
+                            <span class="input-group-text bg-white bg-opacity-10 border-0 text-white-50 ps-3">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" name="search" class="form-control vlxd-search-input border-0 text-white" placeholder="Tìm kiếm Xi măng, Cát, Đá, Gạch, Sắt thép, Sơn..." value="@Request.QueryString["search"]" />
+                            <button type="submit" class="btn btn-warning fw-bold px-4">
+                                Tìm kiếm
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <!-- User Controls & Cart -->
+                <div class="col-lg-3 col-md-3 col-6 text-end d-flex align-items-center justify-content-end gap-2">
+                    <a href="@Url.Action("Tracking", "Order")" class="btn btn-outline-light btn-sm d-md-none rounded-pill px-2" title="Tra cứu">
+                        <i class="fa-solid fa-truck-fast"></i>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Cart")" class="btn btn-outline-warning text-white position-relative rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-cart-shopping text-warning fs-5"></i>
+                        <span class="d-none d-sm-inline">Giỏ hàng</span>
+                        <span class="badge bg-danger rounded-pill" id="cart-badge-count">
+                            @(Session["CartCount"] != null ? Session["CartCount"].ToString() : "0")
+                        </span>
+                    </a>
+
+                    <div class="dropdown position-relative">
+                        <button class="btn btn-warning rounded-circle p-0 d-flex align-items-center justify-content-center shadow-sm" style="width: 42px; height: 42px;" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fa-solid fa-user text-dark fs-5"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 mt-2" aria-labelledby="userMenu">
+                            @if (layoutTk != null)
+                            {
+                                string displayName = layoutTk.TenDangNhap;
+                                if (layoutKh != null) { displayName = layoutKh.HoTen; }
+                                else if (layoutNv != null) { displayName = layoutNv.HoTen; }
+
+                                <li class="p-3 bg-light border-bottom rounded-top">
+                                    <div class="fw-bold text-dark">@displayName</div>
+                                    <span class="badge @(isLayoutAdmin ? "bg-warning text-dark" : (isLayoutSales || isLayoutShipper ? "bg-info text-dark" : "bg-success")) mt-1">
+                                        @VLXD_PRO.Security.RoleConstants.GetRoleDisplayName(layoutTk.VaiTro)
+                                    </span>
+                                </li>
+                                <li><a class="dropdown-item py-2" href="@Url.Action("Profile", "Account")"><i class="fa-solid fa-id-card me-2 text-primary"></i>Trang cá nhân</a></li>
+                                if (!isLayoutStaffOrAdmin)
+                                {
+                                    <li><a class="dropdown-item py-2" href="@Url.Action("Index", "Order")"><i class="fa-solid fa-boxes-packing me-2 text-warning"></i>Đơn hàng của tôi</a></li>
+                                }
+                                <li><a class="dropdown-item py-2" href="@Url.Action("ChangePassword", "Account")"><i class="fa-solid fa-key me-2 text-secondary"></i>Đổi mật khẩu</a></li>
+                                if (isLayoutAdmin)
+                                {
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item py-2 text-warning fw-bold" href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"><i class="fa-solid fa-user-shield me-2"></i>Trang Quản Trị (Admin)</a></li>
+                                }
+                                else if (isLayoutSales)
+                                {
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item py-2 text-info fw-bold" href="@Url.Action("Index", "Dashboard", new { area = "Admin" })"><i class="fa-solid fa-briefcase me-2"></i>Khu Vực Bán Hàng</a></li>
+                                    <li><a class="dropdown-item py-2" href="@Url.Action("Index", "OrderManager", new { area = "Admin" })"><i class="fa-solid fa-cart-flatbed me-2"></i>Quản Lý Đơn Hàng</a></li>
+                                }
+                                else if (isLayoutShipper)
+                                {
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item py-2 text-warning fw-bold" href="@Url.Action("OrderPool", "DeliveryManager", new { area = "Admin" })"><i class="fa-solid fa-box-open me-2"></i>Hồ Nhận Đơn</a></li>
+                                    <li><a class="dropdown-item py-2 text-info fw-bold" href="@Url.Action("Index", "DeliveryManager", new { area = "Admin" })"><i class="fa-solid fa-truck-fast me-2"></i>Lịch Trình Giao Hàng</a></li>
+                                }
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item py-2 text-danger fw-bold" href="@Url.Action("Logout", "Account")"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</a></li>
+                            }
+                            else
+                            {
+                                <li><a class="dropdown-item py-2" href="@Url.Action("Login", "Account")"><i class="fa-solid fa-right-to-bracket me-2 text-warning"></i>Đăng nhập</a></li>
+                                <li><a class="dropdown-item py-2" href="@Url.Action("Register", "Account")"><i class="fa-solid fa-user-plus me-2 text-success"></i>Đăng ký tài khoản</a></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Search Bar (visible on mobile only) -->
+            <div class="row mt-2 d-md-none">
+                <div class="col-12">
+                    @using (Html.BeginForm("Index", "Product", FormMethod.Get, new { @class = "vlxd-search-box w-100" }))
+                    {
+                        <div class="input-group">
+                            <span class="input-group-text bg-white bg-opacity-10 border-0 text-white-50 ps-3">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" name="search" class="form-control vlxd-search-input border-0 text-white" placeholder="Tìm vật liệu xây dựng..." value="@Request.QueryString["search"]" />
+                            <button type="submit" class="btn btn-warning fw-bold px-3">
+                                Tìm
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark vlxd-nav sticky-top">
+        <div class="container">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#vlxdNavbar" aria-controls="vlxdNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+                <span class="small ms-1 fw-bold text-light">DANH MỤC VẬT LIỆU</span>
+            </button>
+            <div class="collapse navbar-collapse" id="vlxdNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 flex-wrap">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="@Url.Action("Index", "Home")"><i class="fa-solid fa-house me-1"></i> Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 1 })"><i class="fa-solid fa-cubes me-1"></i> Xi Măng</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 2 })"><i class="fa-solid fa-mound me-1"></i> Cát Xây Dựng</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 3 })"><i class="fa-solid fa-gem me-1"></i> Đá Xây Dựng</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 4 })"><i class="fa-solid fa-border-all me-1"></i> Gạch Nung & Block</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 5 })"><i class="fa-solid fa-bars me-1"></i> Sắt Thép Xây Dựng</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 6 })"><i class="fa-solid fa-paint-roller me-1"></i> Sơn & Chống Thấm</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="@Url.Action("Index", "Product", new { categoryId = 7 })"><i class="fa-solid fa-lines-leaning me-1"></i> Ống Nước</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-bold" href="@Url.Action("Promotions", "Product")"><i class="fa-solid fa-tags me-1"></i> Khuyến Mãi</a>
+                    </li>
+                </ul>
+                <div class="d-none d-lg-flex align-items-center">
+                    <a href="@Url.Action("Tracking", "Order")" class="btn btn-outline-warning btn-sm fw-bold px-3">
+                        <i class="fa-solid fa-truck-fast me-1"></i> Cước Xe Tải & Giao Hàng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+        <!-- Main Render Body -->
+        <main class="py-4">
+            @RenderBody()
+        </main>
+
+        <!-- Footer -->
+        <footer class="vlxd-footer">
+            <div class="container">
+                <div class="row g-4">
+                    <div class="col-lg-4 col-md-6">
+                        <h5 class="text-uppercase"><i class="fa-solid fa-trowel-bricks text-warning me-2"></i>VLXD-PRO</h5>
+                        <p class="small text-muted mb-3">VLXD-PRO là đại lý vật liệu xây dựng uy tín hàng đầu, cung cấp đầy đủ xi măng, cát, đá, gạch, sắt thép, sơn và thiết bị công trình cho mọi dự án dân dụng & công nghiệp.</p>
+                        <div class="d-flex gap-3 text-warning fs-5">
+                            <a href="#"><i class="fa-brands fa-facebook"></i></a>
+                            <a href="#"><i class="fa-brands fa-youtube"></i></a>
+                            <a href="#"><i class="fa-brands fa-zalo"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
+                        <h5>Danh Mục</h5>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2"><a href="@Url.Action("Index", "Product", new { categoryId = 1 })">Xi Măng Các Loại</a></li>
+                            <li class="mb-2"><a href="@Url.Action("Index", "Product", new { categoryId = 2 })">Cát Xây, Cát Tô</a></li>
+                            <li class="mb-2"><a href="@Url.Action("Index", "Product", new { categoryId = 3 })">Đá 1x2, Đá 4x6</a></li>
+                            <li class="mb-2"><a href="@Url.Action("Index", "Product", new { categoryId = 4 })">Gạch 4 Lỗ, Block</a></li>
+                            <li class="mb-2"><a href="@Url.Action("Index", "Product", new { categoryId = 5 })">Sắt Thép Hòa Phát</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <h5>Chính Sách Cửa Hàng</h5>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2"><a href="#"><i class="fa-solid fa-truck me-2"></i>Chính sách vận chuyển xe tải tận nơi</a></li>
+                            <li class="mb-2"><a href="#"><i class="fa-solid fa-rotate-left me-2"></i>Chính sách đổi trả hàng 7 ngày</a></li>
+                            <li class="mb-2"><a href="#"><i class="fa-solid fa-shield-halved me-2"></i>Bảo hành chất lượng vật liệu</a></li>
+                            <li class="mb-2"><a href="#"><i class="fa-solid fa-credit-card me-2"></i>Phương thức thanh toán linh hoạt</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <h5>Liên Hệ</h5>
+                        <ul class="list-unstyled small">
+                            <li class="mb-2"><i class="fa-solid fa-location-dot me-2 text-warning"></i>123 Lê Văn Việt, TP. Thủ Đức, TP.HCM</li>
+                            <li class="mb-2"><i class="fa-solid fa-phone me-2 text-warning"></i>Hotline: 1900 6868</li>
+                            <li class="mb-2"><i class="fa-solid fa-envelope me-2 text-warning"></i>Email: contact@vlxdpro.vn</li>
+                            <li class="mb-2"><i class="fa-solid fa-clock me-2 text-warning"></i>Giờ làm việc: 7h00 - 18h00 hàng ngày</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <hr class="border-secondary my-4" />
+
+                <div class="row align-items-center">
+                    <div class="col-md-6 text-center text-md-start small text-muted">
+                        &copy; @DateTime.Now.Year <strong>VLXD-PRO</strong>. All Rights Reserved. Hệ Thống Quản Lý Cửa Hàng Vật Liệu Xây Dựng.
+                    </div>
+                    <div class="col-md-6 text-center text-md-end small text-muted">
+                        Thiết kế và phát triển cho Đồ Án Khóa Luận Website VLXD-PRO
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        @Scripts.Render("~/bundles/jquery")
+        @Scripts.Render("~/bundles/bootstrap")
+        <script src="~/Scripts/vlxd-input-validation.js"></script>
+
+        <!-- Global Toast Container -->
+        <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;" id="vlxdToastContainer"></div>
+
+        <script>
+            // Global Toast Notification Utility
+            window.showToastMessage = function (message, type) {
+                type = type || 'success';
+                var icon = type === 'success' ? 'fa-circle-check text-success' : (type === 'warning' ? 'fa-triangle-exclamation text-warning' : 'fa-circle-exclamation text-danger');
+                var borderColor = type === 'success' ? '#86EFAC' : (type === 'warning' ? '#FDE68A' : '#FCA5A5');
+                var toastHtml = '<div class="toast align-items-center shadow-lg border-2 bg-white" style="border-color: ' + borderColor + ' !important; min-width: 280px;" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="2800">' +
+                    '<div class="d-flex p-3 align-items-center gap-2">' +
+                    '<i class="fa-solid ' + icon + ' fs-4 flex-shrink-0"></i>' +
+                    '<div class="toast-body p-0 flex-grow-1 text-dark fw-bold small">' + message + '</div>' +
+                    '<button type="button" class="btn-close ms-auto me-1" data-bs-dismiss="toast" aria-label="Close"></button>' +
+                    '</div></div>';
+
+                var container = $('#vlxdToastContainer');
+                if (!container.length) {
+                    $('body').append('<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;" id="vlxdToastContainer"></div>');
+                    container = $('#vlxdToastContainer');
+                }
+                var $toast = $(toastHtml);
+                container.append($toast);
+                if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+                    var bsToast = new bootstrap.Toast($toast[0]);
+                    bsToast.show();
+                    $toast.on('hidden.bs.toast', function () {
+                        $toast.remove();
+                    });
+                } else {
+                    $toast.show();
+                    setTimeout(function () { $toast.fadeOut(function () { $toast.remove(); }); }, 2800);
+                }
+            };
+
+            // Reliable Cart Badge Synchronization (Fix Back Button / bfcache / Stale Cart Count)
+            function syncCartBadge() {
+                $.ajax({
+                    url: '@Url.Action("GetCartCount", "Cart")',
+                    type: 'GET',
+                    cache: false,
+                    headers: {
+                        'Cache-Control': 'no-cache, no-store, must-revalidate',
+                        'Pragma': 'no-cache'
+                    },
+                    success: function (res) {
+                        var count = 0;
+                        if (res && res.cartCount !== undefined) {
+                            count = res.cartCount;
+                        } else if (res && res.count !== undefined) {
+                            count = res.count;
+                        }
+                        $('#cart-badge-count, #cartCountBadge, .cart-count-badge').text(count);
+                        try {
+                            localStorage.setItem('VLXD_CART_COUNT', count);
+                        } catch (e) { }
+                    },
+                    error: function () {
+                        try {
+                            var cached = localStorage.getItem('VLXD_CART_COUNT');
+                            if (cached !== null) {
+                                $('#cart-badge-count, #cartCountBadge, .cart-count-badge').text(cached);
+                            }
+                        } catch (e) { }
+                    }
+                });
+            }
+
+            $(document).ready(function () {
+                syncCartBadge();
+            });
+
+            // Back-Forward Cache (bfcache) resilience when customer clicks browser Back button
+            window.addEventListener('pageshow', function (event) {
+                syncCartBadge();
+            });
+
+            // Global Event Delegation for Add to Cart (Home, Filtered Products, Catalogs)
+            $(document).on('click', '.btn-add-cart, .add-to-cart-btn', function (e) {
+                e.preventDefault();
+                var btn = $(this);
+                var productId = btn.data('id') || btn.attr('data-id');
+                if (!productId) return;
+
+                var originalHtml = btn.html();
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i>');
+
+                $.ajax({
+                    url: '@Url.Action("AddToCart", "Cart")',
+                    type: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    data: { id: productId, quantity: btn.data('qty') || 1 },
+                    success: function (res) {
+                        if (res.success) {
+                            var count = (res.cartCount !== undefined ? res.cartCount : res.count) || 0;
+                            $('#cart-badge-count, #cartCountBadge, .cart-count-badge').text(count);
+                            try {
+                                localStorage.setItem('VLXD_CART_COUNT', count);
+                            } catch (e) { }
+
+                            btn.removeClass('btn-vlxd-orange btn-primary').addClass('btn-success')
+                               .html('<i class="fa-solid fa-check me-1"></i> Đã thêm!');
+
+                            window.showToastMessage(res.message || 'Đã thêm sản phẩm vào giỏ hàng thành công!', 'success');
+
+                            setTimeout(function () {
+                                btn.removeClass('btn-success').addClass('btn-vlxd-orange')
+                                   .prop('disabled', false).html(originalHtml);
+                            }, 1800);
+                        } else {
+                            if (res.requireLogin) {
+                                window.showToastMessage(res.message || 'Vui lòng đăng nhập để tiếp tục mua hàng.', 'warning');
+                                setTimeout(function () {
+                                    window.location.href = res.redirectUrl || '@Url.Action("Login", "Account")';
+                                }, 1000);
+                                return;
+                            }
+                            if (res.isWholesaleOnly) {
+                                window.showToastMessage(res.message || 'Sản phẩm chỉ bán sỉ. Đang chuyển tới trang chi tiết...', 'warning');
+                                setTimeout(function () {
+                                    window.location.href = '@Url.Action("Detail", "Product")/' + productId;
+                                }, 1200);
+                            } else {
+                                window.showToastMessage(res.message || 'Không thể thêm sản phẩm vào giỏ hàng.', 'danger');
+                            }
+                            btn.prop('disabled', false).html(originalHtml);
+                        }
+                    },
+                    error: function () {
+                        window.showToastMessage('Đã xảy ra lỗi khi kết nối tới máy chủ. Vui lòng thử lại!', 'danger');
+                        btn.prop('disabled', false).html(originalHtml);
+                    }
+                });
+            });
+        </script>
+        <script>
+            (function () {
+                // Tab-isolated session manager for VLXD-PRO
+                var tabId = sessionStorage.getItem('VLXD_TAB_ID');
+                if (!tabId) {
+                    tabId = 'tab_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+                    sessionStorage.setItem('VLXD_TAB_ID', tabId);
+                }
+
+                function syncTabCookie() {
+                    document.cookie = 'VLXD_TAB_ID=' + encodeURIComponent(tabId) + '; path=/; SameSite=Lax';
+                }
+                syncTabCookie();
+                window.addEventListener('focus', syncTabCookie);
+
+                if (window.jQuery) {
+                    $(function () {
+                        $.ajaxSetup({
+                            beforeSend: function (xhr) {
+                                xhr.setRequestHeader('X-Tab-Id', tabId);
+                            }
+                        });
+
+                        $(document).on('submit', 'form', function () {
+                            if (!$(this).find('input[name="tabId"]').length) {
+                                $(this).append('<input type="hidden" name="tabId" value="' + tabId + '" />');
+                            }
+                        });
+                    });
+                }
+            })();
+        </script>
+        @RenderSection("scripts", required: false)
+    </body>
+</html>

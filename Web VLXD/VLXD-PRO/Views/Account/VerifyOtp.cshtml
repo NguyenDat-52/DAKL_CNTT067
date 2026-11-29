@@ -1,0 +1,158 @@
+﻿@model VLXD_PRO.Models.VerifyOtpViewModel
+@{
+    ViewBag.Title = "Xác thực mã OTP - VLXD-PRO";
+}
+
+<style>
+    :root {
+        --vlxd-primary: #ea580c;
+        --vlxd-primary-hover: #c2410c;
+        --vlxd-dark: #0f172a;
+        --vlxd-border: #e2e8f0;
+    }
+
+    .auth-page-wrapper {
+        min-height: calc(100vh - 120px);
+        display: flex;
+        align-items: center;
+    }
+
+    .auth-card-container {
+        background: #ffffff;
+        border-radius: 24px;
+        box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.12), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+
+    .auth-form-card {
+        padding: 3.5rem 3rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .auth-form-card {
+            padding: 2.25rem 1.75rem;
+        }
+    }
+
+    .otp-input-control {
+        height: 60px;
+        letter-spacing: 12px;
+        font-family: 'Courier New', monospace;
+        font-size: 1.85rem;
+        font-weight: 800;
+        text-align: center;
+        border-radius: 12px;
+        border: 2px solid var(--vlxd-border);
+        background-color: #f8fafc;
+        transition: all 0.25s ease;
+    }
+
+    .otp-input-control:focus {
+        background-color: #ffffff;
+        border-color: var(--vlxd-primary);
+        box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.15);
+    }
+
+    .btn-vlxd-primary {
+        background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        height: 52px;
+        border-radius: 12px;
+        box-shadow: 0 8px 18px -4px rgba(234, 88, 12, 0.38);
+        transition: all 0.3s ease;
+    }
+
+    .btn-vlxd-primary:hover {
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 22px -4px rgba(234, 88, 12, 0.48);
+        color: #fff;
+    }
+</style>
+
+<div class="auth-page-wrapper py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8 col-sm-11">
+                <div class="auth-card-container">
+                    <div class="auth-form-card">
+                        <div class="text-center mb-4">
+                            <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+                                <i class="fa-solid fa-shield-halved fs-2 text-success"></i>
+                            </div>
+                            <h2 class="fw-bold text-dark mb-2 fs-3">Xác thực mã OTP 📩</h2>
+                            <p class="text-muted small">
+                                Mã 6 chữ số đã được gửi tới hòm thư <br />
+                                <strong class="text-dark">@Model.Email</strong>
+                            </p>
+                        </div>
+
+                        @if (TempData["SuccessMessage"] != null)
+                        {
+                            <div class="alert alert-success border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-circle-check text-success fs-5"></i>
+                                <div class="small fw-medium">@TempData["SuccessMessage"]</div>
+                            </div>
+                        }
+
+                        @using (Html.BeginForm("VerifyOtp", "Account", FormMethod.Post, new { role = "form" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            @Html.HiddenFor(m => m.Email)
+
+                            if (!ViewData.ModelState.IsValid)
+                            {
+                                <div class="alert alert-danger border-0 rounded-3 p-3 mb-4 shadow-sm d-flex align-items-start gap-2">
+                                    <i class="fa-solid fa-circle-exclamation fs-5 mt-1 text-danger flex-shrink-0"></i>
+                                    <div class="small fw-medium">
+                                        @Html.ValidationSummary(true, "", new { @class = "mb-0 list-unstyled" })
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="mb-4 text-center">
+                                <label class="form-label fw-bold text-dark mb-2" for="MaOTP">Nhập mã OTP 6 chữ số</label>
+                                @Html.TextBoxFor(m => m.MaOTP, new
+                                {
+                                    @class = "form-control otp-input-control text-center",
+                                    id = "MaOTP",
+                                    maxlength = "6",
+                                    placeholder = "------",
+                                    autofocus = "autofocus",
+                                    autocomplete = "one-time-code",
+                                    inputmode = "numeric"
+                                })
+                                @Html.ValidationMessageFor(m => m.MaOTP, "", new { @class = "text-danger small mt-2 d-block fw-medium" })
+                                <div class="text-muted small mt-2">
+                                    <i class="fa-regular fa-clock me-1 text-warning"></i> Mã có hiệu lực trong 10 phút
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-vlxd-primary w-100 mb-3 d-flex align-items-center justify-content-center gap-2">
+                                <span>Xác nhận mã OTP</span>
+                                <i class="fa-solid fa-arrow-right fs-6"></i>
+                            </button>
+                        }
+
+                        <div class="text-center mt-3">
+                            <span class="text-muted small">Chưa nhận được mã? </span>
+                            <a href="@Url.Action("ForgotPassword", "Account")" class="text-decoration-none small fw-bold text-warning">
+                                Gửi lại mã OTP
+                            </a>
+                        </div>
+
+                        <div class="text-center mt-4 pt-3 border-top">
+                            <a href="@Url.Action("Login", "Account")" class="text-decoration-none small fw-bold text-muted d-inline-flex align-items-center gap-2">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>Hủy & Quay lại đăng nhập</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

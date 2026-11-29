@@ -1,0 +1,91 @@
+﻿﻿@model VLXD_PRO.Models.CreateEmployeeViewModel
+@{
+    ViewBag.Title = "Tạo tài khoản Nhân viên";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white p-4">
+                <h4 class="fw-bold mb-0">
+                    <i class="fa-solid fa-user-plus text-warning me-2"></i>Tạo tài khoản Nhân viên (EMPLOYEE)
+                </h4>
+                <small class="text-muted">Chủ cửa hàng (ADMIN) khởi tạo thông tin nhân viên và cấp tài khoản làm việc.</small>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                @using (Html.BeginForm("CreateEmployee", "AccountManager", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger p-3 mb-3 rounded-3 small border-0 shadow-sm d-flex align-items-start gap-2 w-100" role="alert">
+                            <i class="fa-solid fa-circle-exclamation fs-5 mt-1 text-danger flex-shrink-0"></i>
+                            <div class="small fw-medium flex-grow-1">
+                                @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                            </div>
+                        </div>
+                    }
+
+                    <h6 class="fw-bold text-dark border-bottom pb-2 mb-3"><i class="fa-solid fa-lock text-warning me-2"></i>Thông tin Tài khoản Đăng nhập</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.TenDangNhap, "Tên đăng nhập", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.TenDangNhap, new { @class = "form-control", placeholder = "nv_banhang01" })
+                            @Html.ValidationMessageFor(m => m.TenDangNhap, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.MatKhau, "Mật khẩu", new { @class = "form-label fw-bold" })
+                            @Html.PasswordFor(m => m.MatKhau, new { @class = "form-control", placeholder = "Tối thiểu 6 ký tự..." })
+                            @Html.ValidationMessageFor(m => m.MatKhau, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 mt-4"><i class="fa-solid fa-id-card text-warning me-2"></i>Thông tin Hồ sơ Nhân viên</h6>
+
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.HoTen, "Họ và tên nhân viên", new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.HoTen, new { @class = "form-control", placeholder = "Nguyễn Văn B" })
+                        @Html.ValidationMessageFor(m => m.HoTen, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.ChucVu, "Chức vụ", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.ChucVu, new { @class = "form-control", placeholder = "Nhân viên Bán hàng / Thủ kho / Kế toán" })
+                            @Html.ValidationMessageFor(m => m.ChucVu, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.SoDienThoai, "Số điện thoại", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.SoDienThoai, new { @class = "form-control phone-input", placeholder = "0912345678", maxlength = "10", pattern = "[0-9]{10}", inputmode = "numeric", title = "Số điện thoại phải gồm đúng 10 chữ số (0-9)" })
+                            @Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.Email, "Địa chỉ Email", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", placeholder = "nhanvien@vlxdpro.vn" })
+                            @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.LuongCoBan, "Lương cơ bản (đ)", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.LuongCoBan, new { @class = "form-control", type = "number", step = "100000" })
+                            @Html.ValidationMessageFor(m => m.LuongCoBan, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-3 border-top">
+                        <a href="@Url.Action("Index", "AccountManager")" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-bold px-4">
+                            <i class="fa-solid fa-check me-1"></i> Khởi tạo tài khoản Nhân viên
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

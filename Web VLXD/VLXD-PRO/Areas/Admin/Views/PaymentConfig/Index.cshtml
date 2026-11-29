@@ -1,0 +1,183 @@
+﻿@model VLXD_PRO.Models.CauHinhThanhToan
+@{
+    ViewBag.Title = "Cài Đặt Thanh Toán QR Chuyển Khoản";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid p-0">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-qrcode text-success me-2"></i> Cài Đặt Thanh Toán QR Chuyển Khoản
+            </h3>
+            <p class="text-muted small mb-0">Cấu hình tài khoản ngân hàng và mã QR thanh toán hiển thị cho khách hàng khi đặt mua hàng</p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <a href="@Url.Action("Index", "DepositSettings")" class="btn btn-outline-warning btn-sm fw-bold text-dark">
+                <i class="fa-solid fa-hand-holding-dollar me-1 text-warning"></i> Cài Đặt Đặt Cọc Tự Động &rarr;
+            </a>
+            <div class="text-muted small">
+                <i class="fa-regular fa-clock me-1"></i> Cập nhật gần nhất: <strong>@Model.NgayCapNhat.ToString("dd/MM/yyyy HH:mm")</strong>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="fa-solid fa-circle-check fs-5 text-success"></i>
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @using (Html.BeginForm("Save", "PaymentConfig", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.MaCauHinh)
+        @Html.HiddenFor(m => m.HinhAnhQR)
+
+        if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger border-0 rounded-3 p-3 mb-4 shadow-sm" role="alert">
+                @Html.ValidationSummary(false, "", new { @class = "mb-0 list-unstyled fw-medium" })
+            </div>
+        }
+
+        <div class="row g-4">
+            <!-- Cột trái: Thông tin Ngân hàng & Cú pháp -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-building-columns text-primary"></i>
+                        <h5 class="card-title fw-bold mb-0">Thông Tin Tài Khoản Nhận Tiền</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark" for="TenNganHang">
+                                Tên Ngân Hàng <span class="text-danger">*</span>
+                            </label>
+                            @Html.TextBoxFor(m => m.TenNganHang, new
+                            {
+                                @class = "form-control form-control-lg fs-6",
+                                id = "TenNganHang",
+                                placeholder = "ví dụ: MBBank, Vietcombank, Techcombank, BIDV..."
+                            })
+                            @Html.ValidationMessageFor(m => m.TenNganHang, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark" for="SoTaiKhoan">
+                                    Số Tài Khoản <span class="text-danger">*</span>
+                                </label>
+                                @Html.TextBoxFor(m => m.SoTaiKhoan, new
+                                {
+                                    @class = "form-control form-control-lg fs-6 font-monospace number-only-input",
+                                    id = "SoTaiKhoan",
+                                    placeholder = "ví dụ: 0908123456",
+                                    maxlength = "25"
+                                })
+                                @Html.ValidationMessageFor(m => m.SoTaiKhoan, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark" for="ChuTaiKhoan">
+                                    Chủ Tài Khoản <span class="text-danger">*</span>
+                                </label>
+                                @Html.TextBoxFor(m => m.ChuTaiKhoan, new
+                                {
+                                    @class = "form-control form-control-lg fs-6 text-uppercase",
+                                    id = "ChuTaiKhoan",
+                                    placeholder = "ví dụ: CONG TY TNHH VLXD PRO"
+                                })
+                                @Html.ValidationMessageFor(m => m.ChuTaiKhoan, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <hr class="my-4 text-muted opacity-25" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark" for="CuPhapNoiDung">
+                                Cú Pháp Nội Dung Chuyển Khoản
+                            </label>
+                            @Html.TextBoxFor(m => m.CuPhapNoiDung, new
+                            {
+                                @class = "form-control fs-6 font-monospace",
+                                id = "CuPhapNoiDung",
+                                placeholder = "VLXD [MADONHANG]"
+                            })
+                            <div class="form-text small text-muted">
+                                <i class="fa-solid fa-circle-info me-1 text-info"></i> Hệ thống tự động thay thế <code>[MADONHANG]</code> thành số mã đơn hàng khi khách hàng thanh toán.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark" for="GhiChuHuongDan">
+                                Ghi Chú & Hướng Dẫn Khách Hàng
+                            </label>
+                            @Html.TextAreaFor(m => m.GhiChuHuongDan, new
+                            {
+                                @class = "form-control fs-6",
+                                id = "GhiChuHuongDan",
+                                rows = "3",
+                                placeholder = "Vui lòng ghi đúng nội dung chuyển khoản để hệ thống tự động duyệt đơn hàng nhanh nhất."
+                            })
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Lưu Cấu Hình Thanh Toán</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột phải: Xem trước & Tải ảnh mã QR -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-image text-success"></i>
+                        <h5 class="card-title fw-bold mb-0">Mã QR Thanh Toán</h5>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        <div class="p-3 bg-light rounded-4 border d-inline-block shadow-sm mb-3" style="max-width: 280px;">
+                            @{
+                                string qrSrc = !string.IsNullOrEmpty(Model.HinhAnhQR) ? Model.HinhAnhQR : Url.Content("~/Images/qr-payment-default.png");
+                            }
+                            <img id="qrPreviewImg" src="@qrSrc" alt="Mã QR Thanh Toán" class="img-fluid rounded-3" style="max-height: 240px; object-fit: contain;" onerror="this.src='https://placehold.co/240x240/f8fafc/64748b?text=QR+Code';" />
+                        </div>
+
+                        <div class="mb-3 text-start">
+                            <label class="form-label fw-bold text-dark" for="qrImageFileInput">
+                                Tải Lên Hình Ảnh QR Mới
+                            </label>
+                            <input type="file" name="qrImageFile" id="qrImageFileInput" class="form-control" accept="image/png, image/jpeg, image/webp, image/svg+xml" onchange="previewQR(this);" />
+                            <div class="form-text small text-muted">
+                                Chấp nhận định dạng ảnh JPG, PNG, WEBP, SVG. Nên dùng ảnh mã QR vuông rõ nét từ ứng dụng ngân hàng hoặc VietQR.
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border text-start small mb-0 rounded-3">
+                            <strong class="d-block text-dark mb-1"><i class="fa-solid fa-lightbulb text-warning me-1"></i> Hiển thị thực tế:</strong>
+                            Mã QR và thông tin tài khoản trên sẽ xuất hiện trực tiếp tại trang <strong>Thanh Toán (Checkout)</strong> và trang <strong>Xác Nhận Đơn Hàng Thành Công</strong> khi khách lựa chọn phương thức Chuyển khoản QR.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function previewQR(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('qrPreviewImg').src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>

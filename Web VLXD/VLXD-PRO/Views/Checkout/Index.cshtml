@@ -1,0 +1,481 @@
+﻿﻿﻿@model VLXD_PRO.Models.CheckoutViewModel
+
+@{
+    ViewBag.Title = "Thanh Toán Đơn Hàng - VLXD-PRO";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mb-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb bg-white p-3 rounded-3 shadow-sm border">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none text-muted"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Cart")" class="text-decoration-none text-muted">Giỏ hàng</a></li>
+            <li class="breadcrumb-item active fw-bold text-warning" aria-current="page">Đặt hàng & Thanh toán</li>
+        </ol>
+    </nav>
+
+    @using (Html.BeginForm("ProcessOrder", "Checkout", FormMethod.Post, new { id = "checkoutForm" }))
+    {
+        @Html.AntiForgeryToken()
+        if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger p-3 mb-4 rounded-3 small border-0 shadow-sm d-flex align-items-start gap-2 w-100" role="alert">
+                <i class="fa-solid fa-circle-exclamation fs-5 mt-1 text-danger flex-shrink-0"></i>
+                <div class="small fw-medium flex-grow-1">
+                    <strong class="d-block mb-1 text-danger">Vui lòng kiểm tra lại thông tin đơn hàng:</strong>
+                    @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                </div>
+            </div>
+        }
+
+        <div class="row g-4">
+            <!-- Left Form Area -->
+            <div class="col-lg-7">
+                <!-- Shipping Info Card -->
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                    <div class="card-header bg-vlxd-slate text-white p-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background-color: #1E293B;">
+                        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-truck-ramp-box text-warning me-2"></i>1. THÔNG TIN GIAO HÀNG TẬN CÔNG TRÌNH</h5>
+                        @if (ViewBag.IsAutofilled == true)
+                        {
+                            <span class="badge bg-success text-white px-2 py-1 small">
+                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Đã tự động điền từ hồ sơ
+                            </span>
+                        }
+                    </div>
+                    <div class="card-body p-4">
+                        @if (ViewBag.IsAutofilled == true)
+                        {
+                            <div class="alert alert-info py-2 px-3 small border-0 mb-3 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-primary"></i>
+                                <span>Thông tin người nhận và địa chỉ giao mặc định đã được điền sẵn từ tài khoản của bạn. Bạn có thể chỉnh sửa trực tiếp nếu giao cho công trình khác.</span>
+                            </div>
+                        }
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Họ và tên người nhận hàng <span class="text-danger">*</span></label>
+                            @Html.TextBoxFor(m => m.HoTen, new { @class = "form-control form-control-lg", placeholder = "Ví dụ: Nguyễn Văn Hùng (Chủ thầu / Chủ nhà)" })
+                            @Html.ValidationMessageFor(m => m.HoTen, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Số điện thoại nhận hàng <span class="text-danger">*</span></label>
+                                @Html.TextBoxFor(m => m.SoDienThoai, new { @class = "form-control form-control-lg phone-input", placeholder = "0908123456", maxlength = "10", pattern = "[0-9]{10}", inputmode = "numeric", title = "Số điện thoại phải gồm đúng 10 chữ số (0-9)" })
+                                @Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Địa chỉ Email (Nhận hóa đơn)</label>
+                                @Html.TextBoxFor(m => m.Email, new { @class = "form-control form-control-lg", placeholder = "email@domain.com" })
+                                @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Địa chỉ giao hàng công trình <span class="text-danger">*</span></label>
+                            @Html.TextAreaFor(m => m.DiaChi, new { @class = "form-control", rows = "2", placeholder = "Ghi rõ số nhà, tên đường, phường/xã, quận/huyện, TP.HCM hoặc tỉnh thành" })
+                            @Html.ValidationMessageFor(m => m.DiaChi, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <!-- Construction Materials Shipping Zone Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Khu vực công trình nhận hàng (Cước xe tải chuyên dụng) <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <div class="border rounded-3 p-3 bg-light h-100 position-relative shipping-zone-card" id="zoneInnerCard" style="cursor: pointer;">
+                                        <div class="form-check">
+                                            @Html.RadioButtonFor(m => m.KhuVucGiaoHang, "Nội thành", new { @class = "form-check-input", id = "zoneInner", @checked = "checked" })
+                                            <label class="form-check-label fw-bold text-dark w-100" for="zoneInner">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span><i class="fa-solid fa-city text-primary me-1"></i> Nội thành TP.HCM</span>
+                                                    <span class="badge bg-primary" id="badgeInnerFee">150.000 đ</span>
+                                                </div>
+                                                <small class="text-muted d-block font-weight-normal mt-1" style="font-size: 0.8rem;">
+                                                    Q.1, 3, 4, 5, 6, 7, 8, 10, 11, Tân Bình, Tân Phú, Phú Nhuận, Gò Vấp, Bình Thạnh, TP. Thủ Đức.
+                                                </small>
+                                                <small class="text-success fw-bold d-block mt-1">
+                                                    <i class="fa-solid fa-gift me-1"></i> Miễn phí xe tải cho đơn &ge; 10 triệu
+                                                </small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="border rounded-3 p-3 bg-light h-100 position-relative shipping-zone-card" id="zoneOuterCard" style="cursor: pointer;">
+                                        <div class="form-check">
+                                            @Html.RadioButtonFor(m => m.KhuVucGiaoHang, "Ngoại thành", new { @class = "form-check-input", id = "zoneOuter" })
+                                            <label class="form-check-label fw-bold text-dark w-100" for="zoneOuter">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span><i class="fa-solid fa-truck-pickup text-warning me-1"></i> Ngoại thành & Tỉnh</span>
+                                                    <span class="badge bg-warning text-dark" id="badgeOuterFee">350.000 đ</span>
+                                                </div>
+                                                <small class="text-muted d-block font-weight-normal mt-1" style="font-size: 0.8rem;">
+                                                    Q.12, Bình Tân, Hóc Môn, Bình Chánh, Củ Chi, Nhà Bè, Cần Giờ, Bình Dương, Đồng Nai, Long An.
+                                                </small>
+                                                <small class="text-primary fw-bold d-block mt-1">
+                                                    <i class="fa-solid fa-tag me-1"></i> Giảm còn 150.000 đ cho đơn &ge; 15 triệu
+                                                </small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Scheduled Tomorrow Delivery Checkbox (Part 3) -->
+                        <div class="card border-warning border-1 rounded-3 bg-warning bg-opacity-10 p-3 mb-3">
+                            <div class="form-check">
+                                @Html.CheckBoxFor(m => m.HenGiaoNgayMai, new { @class = "form-check-input", id = "chkHenGiaoNgayMai" })
+                                <label class="form-check-label fw-bold text-dark" for="chkHenGiaoNgayMai">
+                                    <i class="fa-solid fa-calendar-day text-warning me-1 fs-5"></i>
+                                    Hẹn giao ngày mai (@DateTime.Today.AddDays(1).ToString("dd/MM/yyyy"))
+                                </label>
+                            </div>
+                            <small class="text-muted ps-4 d-block mt-1">
+                                Cửa hàng VLXD-PRO sẽ ưu tiên soạn hàng và điều phối xe giao sớm tới công trình của bạn vào ngày mai.
+                            </small>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label fw-bold small">Ghi chú vận chuyển (Xe cẩu, giờ bốc dỡ)</label>
+                            @Html.TextAreaFor(m => m.GhiChu, new { @class = "form-control", rows = "2", placeholder = "Ví dụ: Hẻm 4m xe tải nhỏ vào được, cần xe cẩu dỡ gạch tầng 2..." })
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Method Card -->
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="card-header bg-vlxd-slate text-white p-3" style="background-color: #1E293B;">
+                        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-credit-card text-warning me-2"></i>2. PHƯƠNG THỨC THANH TOÁN & ĐẶT CỌC</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        @{
+                            var depositSettings = ViewBag.DepositSettings as VLXD_PRO.Models.DepositSettings ?? new VLXD_PRO.Models.DepositSettings();
+                            bool isDepositMandatory = depositSettings.RequiresDeposit(Model.TongThanhToan) || Model.BatBuocDatCoc;
+                            var paymentConfig = ViewBag.PaymentConfig as VLXD_PRO.Models.CauHinhThanhToan;
+                            string bankName = paymentConfig != null ? paymentConfig.TenNganHang : "MBBank (Ngân Hàng Quân Đội)";
+                            string bankAcc = paymentConfig != null ? paymentConfig.SoTaiKhoan : "0908123456";
+                            string bankOwner = paymentConfig != null ? paymentConfig.ChuTaiKhoan : "CONG TY TNHH VLXD PRO";
+                            string qrUrl = (paymentConfig != null && !string.IsNullOrEmpty(paymentConfig.HinhAnhQR)) ? paymentConfig.HinhAnhQR : Url.Content("~/Images/qr-payment-default.png");
+                            string syntax = paymentConfig != null ? paymentConfig.CuPhapNoiDung : "VLXD [MADONHANG]";
+                            string guideNote = paymentConfig != null ? paymentConfig.GhiChuHuongDan : "Vui lòng ghi đúng mã đơn hàng trong nội dung chuyển khoản để hệ thống tự động xác nhận.";
+                            decimal initialDepositAmt = depositSettings.CalculateDepositAmount(Model.TongThanhToan);
+                            decimal initialRemainAmt = depositSettings.CalculateRemainingCod(Model.TongThanhToan);
+                        }
+
+                        @Html.HiddenFor(m => m.BatBuocDatCoc, new { id = "hiddenBatBuocDatCoc" })
+                        @Html.HiddenFor(m => m.NguongDatCoc, new { id = "hiddenNguongDatCoc" })
+                        @Html.HiddenFor(m => m.PhanTramDatCoc, new { id = "hiddenPhanTramDatCoc" })
+
+                        <!-- Mandatory Deposit Policy Alert Section (Dynamic show/hide based on grand total & settings) -->
+                        <div id="mandatoryDepositContainer" class="@(isDepositMandatory ? "" : "d-none")">
+                            <div class="alert alert-warning border border-warning-subtle rounded-3 p-3 mb-3 d-flex align-items-start gap-3 shadow-sm">
+                                <i class="fa-solid fa-shield-halved text-warning fs-2 mt-1 flex-shrink-0"></i>
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-1"><i class="fa-solid fa-circle-exclamation text-danger me-1"></i>CHÍNH SÁCH ĐẶT CỌC BẮT BUỘC CHO ĐƠN HÀNG LỚN</h6>
+                                    <p class="small text-muted mb-0">
+                                        Theo quy định của hệ thống VLXD-PRO, các đơn hàng có tổng giá trị từ <strong class="text-danger" id="txtMinOrderDeposit">@depositSettings.MinOrderAmount.ToString("N0") đ</strong> trở lên yêu cầu quý khách đặt cọc trước <strong class="text-danger" id="txtPercentDeposit">@depositSettings.DepositPercent%</strong> để cửa hàng chuẩn bị vật tư, giữ hàng tại kho bãi và bố trí đội xe tải chuyên dụng vận chuyển đến công trình.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- 4 Structured Metric Boxes -->
+                            <div class="row g-2 mb-3" id="depositMetricsRow">
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-light rounded-3 border text-center h-100">
+                                        <span class="text-muted extra-small d-block text-uppercase fw-semibold" style="font-size: 0.72rem;">Tổng đơn hàng</span>
+                                        <span class="fw-bold text-dark fs-6" id="metricGrandTotal">@string.Format("{0:N0} đ", Model.TongThanhToan)</span>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-light rounded-3 border text-center h-100">
+                                        <span class="text-muted extra-small d-block text-uppercase fw-semibold" style="font-size: 0.72rem;">Tỷ lệ cọc quy định</span>
+                                        <span class="badge bg-warning text-dark fs-6 px-2 py-1 mt-1" id="metricDepositPercent">@depositSettings.DepositPercent%</span>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-danger-subtle rounded-3 border border-danger-subtle text-center h-100">
+                                        <span class="text-danger extra-small d-block text-uppercase fw-semibold" style="font-size: 0.72rem;">Bắt buộc cọc ngay</span>
+                                        <span class="fw-extrabold text-danger fs-6" id="metricDepositAmount">@string.Format("{0:N0} đ", initialDepositAmt)</span>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="p-3 bg-success-subtle rounded-3 border border-success-subtle text-center h-100">
+                                        <span class="text-success extra-small d-block text-uppercase fw-semibold" style="font-size: 0.72rem;">Còn lại thu COD</span>
+                                        <span class="fw-extrabold text-success fs-6" id="metricRemainingCod">@string.Format("{0:N0} đ", initialRemainAmt)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Deposit QR & Bank Information Box -->
+                            <div class="p-3 bg-white border border-primary rounded-3 shadow-sm mb-3">
+                                <div class="row align-items-center g-3">
+                                    <div class="col-md-4 text-center">
+                                        <div class="p-2 border rounded-3 bg-light d-inline-block">
+                                            <img src="@qrUrl" alt="Mã QR Chuyển Khoản Tiền Cọc" class="img-fluid rounded" style="max-height: 140px; object-fit: contain;" onerror="this.src='https://placehold.co/140x140/f8fafc/64748b?text=QR+Code';" />
+                                        </div>
+                                        <div class="small text-muted mt-1 font-monospace" style="font-size: 0.75rem;">Quét mã VietQR chuyển cọc</div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-2"></i>Thông Tin Chuyển Khoản Đặt Cọc (@depositSettings.DepositPercent%)</h6>
+                                        <div class="p-2 bg-danger-subtle rounded-2 mb-2">
+                                            <small class="text-muted d-block">Số tiền cọc cần chuyển chính xác:</small>
+                                            <strong class="text-danger fs-5 font-monospace" id="boxTransferDepositAmount">@string.Format("{0:N0} đ", initialDepositAmt)</strong>
+                                        </div>
+                                        <ul class="list-unstyled small mb-2">
+                                            <li><strong>Ngân hàng:</strong> @bankName</li>
+                                            <li><strong>Số tài khoản:</strong> <span class="font-monospace fw-bold text-danger fs-6">@bankAcc</span></li>
+                                            <li><strong>Chủ tài khoản:</strong> <span class="text-uppercase fw-bold">@bankOwner</span></li>
+                                            <li><strong>Cú pháp CK:</strong> <code class="bg-light text-primary px-2 py-1 rounded fw-bold">@syntax</code></li>
+                                        </ul>
+                                        <div class="alert alert-warning py-1 px-2 small mb-0 rounded-2">
+                                            <i class="fa-solid fa-circle-info me-1"></i> @guideNote
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Customer Deposit Confirmation Checkbox -->
+                            <div class="card border-danger-subtle bg-danger-subtle bg-opacity-25 p-3 rounded-3 mb-3">
+                                <div class="form-check">
+                                    @Html.CheckBoxFor(m => m.DaXacNhanDatCoc, new { @class = "form-check-input", id = "chkDaXacNhanDatCoc", style = "transform: scale(1.2); margin-top: 3px;" })
+                                    <label class="form-check-label fw-bold text-dark small ps-1" for="chkDaXacNhanDatCoc">
+                                        <span class="text-danger">*</span> Tôi xác nhận sẽ chuyển khoản tiền cọc <span id="lblConfirmDepositVal" class="text-danger fw-extrabold">@string.Format("{0:N0} đ", initialDepositAmt)</span> theo thông tin trên để VLXD-PRO xác nhận đơn hàng và điều phối xe giao đến công trình.
+                                    </label>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.DaXacNhanDatCoc, "", new { @class = "text-danger small ms-4 d-block mt-1 fw-medium" })
+                            </div>
+                        </div>
+
+                        <!-- Standard Payment Options (When deposit is NOT mandatory) -->
+                        <div id="standardPaymentOptions" class="@(isDepositMandatory ? "d-none" : "")">
+                            <!-- Option COD -->
+                            <div class="form-check p-3 border rounded-3 mb-3 bg-light">
+                                @Html.RadioButtonFor(m => m.PhuongThucThanhToan, "Tiền mặt", new { @class = "form-check-input", id = "payCOD", @checked = "checked" })
+                                <label class="form-check-label fw-bold text-dark w-100" for="payCOD">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span><i class="fa-solid fa-money-bill-wave text-success me-2 fs-5"></i> Thanh toán tiền mặt khi nhận hàng (COD 100%)</span>
+                                        <span class="badge bg-success">Phổ biến</span>
+                                    </div>
+                                    <small class="text-muted d-block font-weight-normal mt-1">Kiểm tra mác thép/xi măng & số lượng khối cát đá trước khi giao tiền cho tài xế.</small>
+                                </label>
+                            </div>
+
+                            <!-- Option Bank Transfer -->
+                            <div class="form-check p-3 border rounded-3 bg-light">
+                                @Html.RadioButtonFor(m => m.PhuongThucThanhToan, "Chuyển khoản", new { @class = "form-check-input", id = "payBank" })
+                                <label class="form-check-label fw-bold text-dark w-100" for="payBank">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span><i class="fa-solid fa-building-columns text-primary me-2 fs-5"></i> Chuyển khoản ngân hàng (Toàn bộ 100%)</span>
+                                        <span class="badge bg-primary">Chiết khấu 1%</span>
+                                    </div>
+                                    <small class="text-muted d-block font-weight-normal mt-1">Chuyển khoản qua tài khoản ngân hàng VLXD-PRO sau khi xác nhận đơn.</small>
+                                </label>
+                            </div>
+
+                            <!-- Standard Bank Info Details (Toggle display) -->
+                            <div id="bankDetailsInfo" class="mt-3 p-3 bg-white border border-primary rounded-3 d-none shadow-sm">
+                                <div class="row align-items-center g-3">
+                                    <div class="col-md-4 text-center">
+                                        <div class="p-2 border rounded-3 bg-light d-inline-block">
+                                            <img src="@qrUrl" alt="Mã QR Chuyển Khoản" class="img-fluid rounded" style="max-height: 140px; object-fit: contain;" onerror="this.src='https://placehold.co/140x140/f8fafc/64748b?text=QR+Code';" />
+                                        </div>
+                                        <div class="small text-muted mt-1 font-monospace" style="font-size: 0.75rem;">Quét mã VietQR</div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-2"></i>Thông Tin Chuyển Khoản Ngân Hàng</h6>
+                                        <ul class="list-unstyled small mb-2">
+                                            <li><strong>Ngân hàng:</strong> @bankName</li>
+                                            <li><strong>Số tài khoản:</strong> <span class="font-monospace fw-bold text-danger fs-6">@bankAcc</span></li>
+                                            <li><strong>Chủ tài khoản:</strong> <span class="text-uppercase fw-bold">@bankOwner</span></li>
+                                            <li><strong>Cú pháp CK:</strong> <code class="bg-light text-primary px-2 py-1 rounded fw-bold">@syntax</code></li>
+                                        </ul>
+                                        <div class="alert alert-warning py-1 px-2 small mb-0 rounded-2">
+                                            <i class="fa-solid fa-circle-info me-1"></i> @guideNote
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Summary Sidebar -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 90px;">
+                    <div class="card-header bg-vlxd-slate text-white p-3" style="background-color: #1E293B;">
+                        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-boxes-packing text-warning me-2"></i>3. ĐƠN HÀNG CỦA BẠN (@Model.Cart.TotalItems SP)</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="table-responsive mb-3" style="max-height: 280px; overflow-y: auto;">
+                            <table class="table table-borderless table-sm align-middle mb-0">
+                                <tbody>
+                                    @foreach (var item in Model.Cart.Items)
+                                    {
+                                        <tr class="border-bottom">
+                                            <td style="width: 50px;">
+                                                <img src="@(string.IsNullOrEmpty(item.Image) ? "./Content/images/products/no-image.jpg" : item.Image)" alt="@item.ProductName" class="rounded border" style="width: 45px; height: 45px; object-fit: cover;" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                                            </td>
+                                            <td>
+                                                <div class="fw-bold small text-truncate" style="max-width: 180px;">@item.ProductName</div>
+                                                <small class="text-muted">@item.Quantity @item.Unit x @string.Format("{0:N0} đ", item.UnitPrice)</small>
+                                            </td>
+                                            <td class="text-end fw-bold text-dark">
+                                                @string.Format("{0:N0} đ", item.Subtotal)
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Tạm tính tiền hàng:</span>
+                            <span class="fw-bold text-dark">@string.Format("{0:N0} đ", Model.TongTienHang)</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-muted">Cước vận chuyển xe tải:</span>
+                            <span id="displayShippingFee" class="fw-bold">
+                                @(Model.PhiVanChuyen > 0 ? string.Format("{0:N0} đ", Model.PhiVanChuyen) : "Miễn phí (0 đ)")
+                            </span>
+                        </div>
+
+                        <!-- Sidebar Deposit Breakdown (Shown when mandatory deposit is active) -->
+                        <div id="sidebarDepositBlock" class="@(isDepositMandatory ? "" : "d-none")">
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between align-items-center mb-2 text-danger">
+                                <span class="small fw-semibold"><i class="fa-solid fa-receipt me-1"></i>Bắt buộc cọc (<span id="sidebarDepositPct">@depositSettings.DepositPercent</span>%):</span>
+                                <span class="fw-bold fs-6" id="sidebarDepositVal">@string.Format("{0:N0} đ", initialDepositAmt)</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2 text-success">
+                                <span class="small fw-semibold"><i class="fa-solid fa-truck-ramp-box me-1"></i>Còn lại thu COD:</span>
+                                <span class="fw-bold fs-6" id="sidebarRemainingVal">@string.Format("{0:N0} đ", initialRemainAmt)</span>
+                            </div>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="d-flex justify-content-between align-items-baseline mb-4">
+                            <span class="fw-bold text-dark fs-5">TỔNG CỘNG:</span>
+                            <span class="display-6 fw-extrabold text-danger" id="displayGrandTotal">@string.Format("{0:N0} đ", Model.TongThanhToan)</span>
+                        </div>
+
+                        <button type="submit" class="btn btn-vlxd-orange btn-lg w-100 font-weight-bold py-3 shadow mb-3">
+                            <i class="fa-solid fa-circle-check me-2"></i> XÁC NHẬN ĐẶT HÀNG
+                        </button>
+
+                        <div class="text-center">
+                            <a href="@Url.Action("Index", "Cart")" class="text-muted small text-decoration-none">
+                                <i class="fa-solid fa-pen-to-square me-1"></i> Quay lại chỉnh sửa giỏ hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+        </div>
+    }
+</div>
+
+@section scripts {
+<script>
+    $(document.body).ready(function () {
+        // Toggle Bank Details
+        $('input[name="PhuongThucThanhToan"]').change(function () {
+            if ($(this).val() === 'Chuyển khoản') {
+                $('#bankDetailsInfo').removeClass('d-none');
+            } else {
+                $('#bankDetailsInfo').addClass('d-none');
+            }
+        });
+
+        // Deposit Configuration from Server
+        var depositConfig = {
+            isEnabled: @(depositSettings.IsEnabled.ToString().ToLower()),
+            minAmount: @((long)depositSettings.MinOrderAmount),
+            percent: @depositSettings.DepositPercent
+        };
+
+        // Realtime Shipping Fee & Deposit Calculation
+        var subtotal = @((long)Model.TongTienHang);
+
+        function calculateShipping() {
+            var selectedArea = $('input[name="KhuVucGiaoHang"]:checked').val() || "Nội thành";
+            var fee = 0;
+
+            if (selectedArea === "Nội thành") {
+                fee = subtotal >= 10000000 ? 0 : 150000;
+                $('#zoneInnerCard').addClass('border-primary bg-white shadow-sm').removeClass('bg-light');
+                $('#zoneOuterCard').removeClass('border-primary bg-white shadow-sm').addClass('bg-light');
+            } else {
+                fee = subtotal >= 15000000 ? 150000 : 350000;
+                $('#zoneOuterCard').addClass('border-primary bg-white shadow-sm').removeClass('bg-light');
+                $('#zoneInnerCard').removeClass('border-primary bg-white shadow-sm').addClass('bg-light');
+            }
+
+            if (fee === 0) {
+                $('#displayShippingFee').html('<span class="text-success"><i class="fa-solid fa-gift me-1"></i> Miễn phí (0 đ)</span>');
+            } else {
+                $('#displayShippingFee').html('<span class="text-danger fw-bold">' + fee.toLocaleString('vi-VN') + ' đ</span>');
+            }
+
+            var grandTotal = subtotal + fee;
+            $('#displayGrandTotal').text(grandTotal.toLocaleString('vi-VN') + ' đ');
+
+            // Recalculate Deposit Threshold & Amounts
+            var isDepositRequired = depositConfig.isEnabled && (grandTotal >= depositConfig.minAmount);
+            var depositAmount = Math.round(grandTotal * (depositConfig.percent / 100));
+            var remainingCod = Math.max(0, grandTotal - depositAmount);
+
+            $('#metricGrandTotal').text(grandTotal.toLocaleString('vi-VN') + ' đ');
+            $('#metricDepositPercent').text(depositConfig.percent + '%');
+            $('#metricDepositAmount').text(depositAmount.toLocaleString('vi-VN') + ' đ');
+            $('#metricRemainingCod').text(remainingCod.toLocaleString('vi-VN') + ' đ');
+            $('#boxTransferDepositAmount').text(depositAmount.toLocaleString('vi-VN') + ' đ');
+            $('#lblConfirmDepositVal').text(depositAmount.toLocaleString('vi-VN') + ' đ');
+            $('#sidebarDepositVal').text(depositAmount.toLocaleString('vi-VN') + ' đ');
+            $('#sidebarRemainingVal').text(remainingCod.toLocaleString('vi-VN') + ' đ');
+            $('#hiddenBatBuocDatCoc').val(isDepositRequired);
+
+            if (isDepositRequired) {
+                $('#mandatoryDepositContainer').removeClass('d-none');
+                $('#standardPaymentOptions').addClass('d-none');
+                $('#sidebarDepositBlock').removeClass('d-none');
+            } else {
+                $('#mandatoryDepositContainer').addClass('d-none');
+                $('#standardPaymentOptions').removeClass('d-none');
+                $('#sidebarDepositBlock').addClass('d-none');
+            }
+        }
+
+        $('input[name="KhuVucGiaoHang"]').change(calculateShipping);
+        $('#zoneInnerCard').click(function () {
+            $('#zoneInner').prop('checked', true).trigger('change');
+        });
+        $('#zoneOuterCard').click(function () {
+            $('#zoneOuter').prop('checked', true).trigger('change');
+        });
+
+        // Client-side Validation on Submit
+        $('#checkoutForm').submit(function (e) {
+            var grandTotalText = $('#displayGrandTotal').text().replace(/[^0-9]/g, '');
+            var grandTotal = parseInt(grandTotalText, 10) || subtotal;
+            var isDepositRequired = depositConfig.isEnabled && (grandTotal >= depositConfig.minAmount);
+
+            if (isDepositRequired) {
+                if (!$('#chkDaXacNhanDatCoc').is(':checked')) {
+                    e.preventDefault();
+                    $('#chkDaXacNhanDatCoc').focus();
+                    alert('Đơn hàng của bạn đạt ' + grandTotal.toLocaleString('vi-VN') + ' đ (yêu cầu đặt cọc trước ' + depositConfig.percent + '%). Vui lòng tích chọn xác nhận đã chuyển khoản cọc để tiếp tục.');
+                    return false;
+                }
+            }
+        });
+
+        calculateShipping();
+    });
+</script>
+}

@@ -1,0 +1,333 @@
+﻿@model VLXD_PRO.Models.KhuyenMai
+@{
+    ViewBag.Title = "Chỉnh sửa khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var sanPhams = ViewBag.SanPhams as List<VLXD_PRO.Models.SanPham>;
+    var danhMucs = ViewBag.DanhMucs as List<VLXD_PRO.Models.DanhMuc> ?? new List<VLXD_PRO.Models.DanhMuc>();
+    var campaigns = ViewBag.Campaigns as List<VLXD_PRO.Models.ChienDichKhuyenMai> ?? new List<VLXD_PRO.Models.ChienDichKhuyenMai>();
+    var selectedProductIds = ViewBag.SelectedProductIds as List<int> ?? new List<int>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-dark text-white p-4 rounded-top-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="fw-bold mb-1">
+                            <i class="fa-solid fa-pen-to-square text-warning me-2"></i>Chỉnh sửa chương trình Khuyến mãi #@(Model.MaKhuyenMai)
+                        </h4>
+                        <p class="text-white-50 small mb-0">Cập nhật thông tin chiết khấu, hình thức giảm giá và định mức số lượng mua.</p>
+                    </div>
+                    <span class="badge bg-warning text-dark px-3 py-2 fw-bold">PROMOTION V2</span>
+                </div>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                @using (Html.BeginForm("Edit", "PromotionManager", FormMethod.Post, new { id = "formEditPromotion" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.MaKhuyenMai)
+                    @Html.HiddenFor(m => m.TrangThai)
+                    @Html.ValidationSummary(true, "", new { @class = "text-danger alert alert-danger p-2 small mb-4" })
+
+                    <!-- 0. Chiến dịch cha & Nhóm danh mục -->
+                    <div class="card border border-primary-subtle bg-light rounded-3 p-3 mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold text-dark" for="MaChienDich">
+                                    <i class="fa-solid fa-bullhorn text-primary me-1"></i>0. Thuộc Chiến dịch khuyến mãi (Cấp 1 - Cha):
+                                </label>
+                                <select name="MaChienDich" id="MaChienDich" class="form-select">
+                                    <option value="">-- Độc lập (Không gắn chiến dịch cha) --</option>
+                                    @foreach (var camp in campaigns)
+                                    {
+                                        <option value="@camp.MaChienDich"
+                                                data-start="@camp.NgayBatDau.ToString("yyyy-MM-dd")"
+                                                data-end="@camp.NgayKetThuc.ToString("yyyy-MM-dd")"
+                                                @(Model.MaChienDich == camp.MaChienDich ? "selected" : "")>
+                                            #CD@(camp.MaChienDich) - @camp.TenChienDich (@camp.NgayBatDau.ToString("dd/MM") - @camp.NgayKetThuc.ToString("dd/MM/yyyy")) [@camp.EffectiveStatusLabel]
+                                        </option>
+                                    }
+                                </select>
+                                @Html.ValidationMessageFor(m => m.MaChienDich, "", new { @class = "text-danger small" })
+                                <small class="text-muted d-block mt-1">Thời gian quy tắc con phải nằm trong khoảng ngày của chiến dịch cha.</small>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark" for="MaDanhMucApDung">
+                                    <i class="fa-solid fa-layer-group text-success me-1"></i>Áp dụng nhanh theo Danh mục:
+                                </label>
+                                <div class="input-group">
+                                    <select name="MaDanhMucApDung" id="MaDanhMucApDung" class="form-select">
+                                        <option value="">-- Chọn theo SP bên dưới --</option>
+                                        @foreach (var dm in danhMucs)
+                                        {
+                                            <option value="@dm.MaDanhMuc" @(Model.MaDanhMucApDung == dm.MaDanhMuc ? "selected" : "")>@dm.TenDanhMuc</option>
+                                        }
+                                    </select>
+                                    <button type="button" class="btn btn-outline-success fw-bold" id="btnSelectCategoryProducts" title="Tích chọn toàn bộ sản phẩm thuộc danh mục này">
+                                        Chọn
+                                    </button>
+                                </div>
+                                <small class="text-muted d-block mt-1">Nếu chọn danh mục và bỏ trống SP, hệ thống tự chọn tất cả SP trong danh mục.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 1. Tên chương trình -->
+                    <div class="mb-4">
+                        @Html.LabelFor(m => m.TenKhuyenMai, "1. Tên chương trình khuyến mãi", new { @class = "form-label fw-bold text-dark" })
+                        @Html.TextBoxFor(m => m.TenKhuyenMai, new { @class = "form-control form-control-lg" })
+                        @Html.ValidationMessageFor(m => m.TenKhuyenMai, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <!-- 2. Loại khuyến mãi & Số lượng mua tối thiểu (Phần 1 & Phần 6) -->
+                    <div class="card border border-warning bg-warning bg-opacity-10 rounded-3 p-3 mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold text-dark">
+                                    <i class="fa-solid fa-shapes text-warning me-1"></i>2. Loại khuyến mãi:
+                                </label>
+                                <select name="LoaiKhuyenMai" id="LoaiKhuyenMai" class="form-select fw-bold">
+                                    <option value="Giảm giá thông thường" @(Model.LoaiKhuyenMai == "Giảm giá thông thường" ? "selected" : "")>
+                                        🏷️ Giảm giá thông thường (Áp dụng theo từng sản phẩm)
+                                    </option>
+                                    <option value="Mua theo số lượng" @(Model.LoaiKhuyenMai == "Mua theo số lượng" ? "selected" : "")>
+                                        📦 Mua theo số lượng (Mua từ X sản phẩm trở lên mới giảm)
+                                    </option>
+                                    <option value="Định mức tổng tiền" @(Model.LoaiKhuyenMai == "Định mức tổng tiền" ? "selected" : "")>
+                                        💰 Khuyến mãi mua nhiều (Định mức tổng tiền đơn hàng - Gợi ý trong giỏ hàng)
+                                    </option>
+                                </select>
+                                <small class="text-muted d-block mt-1">Chọn loại khuyến mãi tương ứng với chính sách bán lẻ / công trình.</small>
+                            </div>
+                            <div class="col-md-5" id="divSoLuongToiThieu" style="display: @(Model.LoaiKhuyenMai == "Mua theo số lượng" || Model.LoaiKhuyenMai == "Định mức tổng tiền" ? "block" : "none");">
+                                <label class="form-label fw-bold text-dark" id="lblTitleSoLuong">
+                                    <i class="fa-solid fa-arrow-up-1-9 text-danger me-1"></i>Số lượng / Định mức tối thiểu:
+                                </label>
+                                <div class="input-group">
+                                    <input type="number" name="SoLuongToiThieu" id="SoLuongToiThieu" value="@(Model.SoLuongToiThieu > 0 ? Model.SoLuongToiThieu : 1)" min="1" step="1" class="form-control fw-bold text-primary" placeholder="Nhập định mức" />
+                                    <span class="input-group-text bg-light text-muted fw-bold" id="lblUnitSoLuong">@(Model.LoaiKhuyenMai == "Định mức tổng tiền" ? "VNĐ" : "SP / ĐVT")</span>
+                                </div>
+                                <small class="text-danger small d-block mt-1" id="lblDescSoLuong">Đạt từ định mức này trở lên sẽ tự động giảm giá.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Ràng buộc Mức giảm % hoặc Giảm tiền mặt (Phần 2) -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
+                            <span><i class="fa-solid fa-tags text-primary me-1"></i>3. Mức giảm giá (Chỉ chọn 1 trong 2 hình thức):</span>
+                            <small class="text-muted fst-italic">Hệ thống tự động khóa ô còn lại khi đã nhập 1 ô</small>
+                        </label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-3 bg-white h-100 shadow-sm" id="boxPhanTram">
+                                    <label class="form-label fw-bold text-danger mb-1">
+                                        <i class="fa-solid fa-percent me-1"></i>Hình thức 1: Giảm theo %
+                                    </label>
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.PhanTramGiam, new { @class = "form-control", id = "PhanTramGiam", type = "number", min = "0", max = "100" })
+                                        <span class="input-group-text bg-danger text-white fw-bold">%</span>
+                                    </div>
+                                    @Html.ValidationMessageFor(m => m.PhanTramGiam, "", new { @class = "text-danger small" })
+                                    <small class="text-muted d-block mt-1">Áp dụng chiết khấu % trên đơn giá.</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-3 bg-white h-100 shadow-sm" id="boxSoTien">
+                                    <label class="form-label fw-bold text-success mb-1">
+                                        <i class="fa-solid fa-money-bill-wave me-1"></i>Hình thức 2: Giảm tiền trực tiếp (VNĐ)
+                                    </label>
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.SoTienGiam, new { @class = "form-control", id = "SoTienGiam", type = "number", step = "1000", min = "0" })
+                                        <span class="input-group-text bg-success text-white fw-bold">VNĐ</span>
+                                    </div>
+                                    @Html.ValidationMessageFor(m => m.SoTienGiam, "", new { @class = "text-danger small" })
+                                    <small class="text-muted d-block mt-1">Trừ thẳng số tiền vào từng đơn vị SP.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Thời gian áp dụng -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.TuNgay, "4. Thời gian bắt đầu", new { @class = "form-label fw-bold text-dark" })
+                            <input type="date" name="TuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.DenNgay, "Thời gian kết thúc", new { @class = "form-label fw-bold text-dark" })
+                            <input type="date" name="DenNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <!-- 5. Chọn sản phẩm áp dụng -->
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="fa-solid fa-boxes-stacked text-warning me-2"></i>5. Chọn sản phẩm áp dụng khuyến mãi này
+                        </h6>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm fw-bold shadow-sm" id="btnSelectAllProducts">
+                                <i class="fa-solid fa-check-double me-1"></i>Áp dụng cho tất cả sản phẩm
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm shadow-sm" id="btnDeselectAllProducts">
+                                <i class="fa-solid fa-xmark me-1"></i>Bỏ chọn tất cả
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 mb-4 bg-light" id="productCheckList" style="max-height: 250px; overflow-y: auto;">
+                        @if (sanPhams != null && sanPhams.Any())
+                        {
+                            foreach (var p in sanPhams)
+                            {
+                                bool isChecked = selectedProductIds.Contains(p.MaSanPham);
+                                <div class="form-check mb-2 promo-prod-item" data-category-id="@p.MaDanhMuc">
+                                    <input class="form-check-input" type="checkbox" name="selectedProducts" value="@p.MaSanPham" id="sp_@(p.MaSanPham)" @(isChecked ? "checked" : "")>
+                                    <label class="form-check-label fw-bold text-dark" for="sp_@(p.MaSanPham)">
+                                        @p.TenSanPham <span class="badge bg-secondary ms-1">@p.DonViTinh</span>
+                                        @if (p.DanhMuc != null)
+                                        {
+                                            <span class="badge bg-info-subtle text-dark border ms-1">@p.DanhMuc.TenDanhMuc</span>
+                                        }
+                                    </label>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-3 border-top">
+                        <a href="@Url.Action("Index", "PromotionManager")" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Hủy & Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-bold px-4 shadow-sm" id="btnSubmitPromo">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const txtPhanTram = document.getElementById("PhanTramGiam");
+            const txtSoTien = document.getElementById("SoTienGiam");
+            const selLoaiKM = document.getElementById("LoaiKhuyenMai");
+            const divSoLuong = document.getElementById("divSoLuongToiThieu");
+            const txtSoLuong = document.getElementById("SoLuongToiThieu");
+            const form = document.getElementById("formEditPromotion");
+
+            // 1. Ràng buộc lẫn nhau giữa % giảm và Giảm tiền mặt
+            function checkDiscountInputs() {
+                const ptVal = parseFloat(txtPhanTram.value) || 0;
+                const stVal = parseFloat(txtSoTien.value) || 0;
+
+                if (txtPhanTram.value.trim() !== "" && ptVal > 0) {
+                    txtSoTien.value = "";
+                    txtSoTien.setAttribute("disabled", "disabled");
+                    txtSoTien.classList.add("bg-light");
+                    txtPhanTram.removeAttribute("disabled");
+                    txtPhanTram.classList.remove("bg-light");
+                } else if (txtSoTien.value.trim() !== "" && stVal > 0) {
+                    txtPhanTram.value = "";
+                    txtPhanTram.setAttribute("disabled", "disabled");
+                    txtPhanTram.classList.add("bg-light");
+                    txtSoTien.removeAttribute("disabled");
+                    txtSoTien.classList.remove("bg-light");
+                } else {
+                    txtPhanTram.removeAttribute("disabled");
+                    txtPhanTram.classList.remove("bg-light");
+                    txtSoTien.removeAttribute("disabled");
+                    txtSoTien.classList.remove("bg-light");
+                }
+            }
+
+            // 2. Chuyển đổi hiển thị ô Số lượng mua tối thiểu khi chọn loại khuyến mãi
+            function toggleQuantityType() {
+                const lblUnit = document.getElementById("lblUnitSoLuong");
+                const lblTitle = document.getElementById("lblTitleSoLuong");
+                const lblDesc = document.getElementById("lblDescSoLuong");
+
+                if (selLoaiKM.value === "Mua theo số lượng") {
+                    divSoLuong.style.display = "block";
+                    if (lblTitle) lblTitle.innerHTML = '<i class="fa-solid fa-arrow-up-1-9 text-danger me-1"></i>Số lượng mua tối thiểu (MinQuantity):';
+                    if (lblUnit) lblUnit.innerText = "SP / ĐVT";
+                    if (lblDesc) lblDesc.innerText = "Khách mua đạt từ số lượng này trở lên sẽ tự động giảm giá.";
+                    if (!txtSoLuong.value || parseInt(txtSoLuong.value) < 1 || parseInt(txtSoLuong.value) > 10000) {
+                        txtSoLuong.value = 5;
+                    }
+                } else if (selLoaiKM.value === "Định mức tổng tiền") {
+                    divSoLuong.style.display = "block";
+                    if (lblTitle) lblTitle.innerHTML = '<i class="fa-solid fa-money-bill-wave text-success me-1"></i>Định mức tổng tiền đơn hàng tối thiểu:';
+                    if (lblUnit) lblUnit.innerText = "VNĐ";
+                    if (lblDesc) lblDesc.innerText = "Đơn hàng đạt từ tổng tiền này sẽ tự động giảm giá thêm (hiển thị gợi ý trong giỏ hàng).";
+                    if (!txtSoLuong.value || parseInt(txtSoLuong.value) < 1000) {
+                        txtSoLuong.value = 10000000;
+                    }
+                } else {
+                    divSoLuong.style.display = "none";
+                    txtSoLuong.value = 1;
+                }
+            }
+
+            // 3. Nút Chọn tất cả sản phẩm & Bỏ chọn tất cả & Chọn theo Danh mục
+            const btnSelectAll = document.getElementById("btnSelectAllProducts");
+            const btnDeselectAll = document.getElementById("btnDeselectAllProducts");
+            const btnSelectCat = document.getElementById("btnSelectCategoryProducts");
+            const selCategory = document.getElementById("MaDanhMucApDung");
+
+            if (btnSelectCat && selCategory) {
+                btnSelectCat.addEventListener("click", function () {
+                    const catId = selCategory.value;
+                    if (!catId) {
+                        alert("Vui lòng chọn một danh mục trước.");
+                        return;
+                    }
+                    document.querySelectorAll('.promo-prod-item').forEach(function (row) {
+                        const cb = row.querySelector('input[name="selectedProducts"]');
+                        if (cb) {
+                            cb.checked = (row.getAttribute('data-category-id') === catId);
+                        }
+                    });
+                });
+            }
+
+            if (btnSelectAll) {
+                btnSelectAll.addEventListener("click", function () {
+                    document.querySelectorAll('input[name="selectedProducts"]').forEach(cb => cb.checked = true);
+                });
+            }
+            if (btnDeselectAll) {
+                btnDeselectAll.addEventListener("click", function () {
+                    document.querySelectorAll('input[name="selectedProducts"]').forEach(cb => cb.checked = false);
+                });
+            }
+
+            // Lắng nghe sự kiện
+            txtPhanTram.addEventListener("input", checkDiscountInputs);
+            txtSoTien.addEventListener("input", checkDiscountInputs);
+            selLoaiKM.addEventListener("change", toggleQuantityType);
+
+            // Khởi chạy kiểm tra khi load trang (đặc biệt quan trọng với Form Edit để khóa ô tương ứng)
+            checkDiscountInputs();
+            toggleQuantityType();
+
+            // Mở khóa các ô bị disabled trước khi submit form để gửi dữ liệu 0 lên ModelBinder
+            if (form) {
+                form.addEventListener("submit", function () {
+                    if (txtPhanTram.hasAttribute("disabled")) {
+                        txtPhanTram.removeAttribute("disabled");
+                        txtPhanTram.value = "0";
+                    }
+                    if (txtSoTien.hasAttribute("disabled")) {
+                        txtSoTien.removeAttribute("disabled");
+                        txtSoTien.value = "0";
+                    }
+                });
+            }
+        });
+    </script>
+}

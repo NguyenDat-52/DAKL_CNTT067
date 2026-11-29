@@ -1,0 +1,551 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="@Url.Content("~/")" />
+    <title>@ViewBag.Title - VLXD-PRO</title>
+
+    <!-- FontAwesome 6 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Google Fonts Inter -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+
+    <!-- Chart.js for Admin Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-light">
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Sidebar -->
+            <div class="col-lg-2 col-md-3 admin-sidebar d-flex flex-column p-3">
+                @{
+                    var httpContextWrapper = new HttpContextWrapper(HttpContext.Current);
+                    var currentTk = VLXD_PRO.Security.TabSessionManager.GetCurrentTaiKhoan(httpContextWrapper) ?? Session["TaiKhoan"] as VLXD_PRO.Models.TaiKhoan;
+                    var currentNv = VLXD_PRO.Security.TabSessionManager.GetCurrentNhanVien(httpContextWrapper) ?? Session["NhanVien"] as VLXD_PRO.Models.NhanVien;
+
+                    string adminRole = currentTk != null ? currentTk.VaiTro : "ADMIN";
+                    string adminName = currentNv != null ? currentNv.HoTen : (currentTk != null ? currentTk.TenDangNhap : "Quản Trị Viên");
+
+                    bool isAdminUser = VLXD_PRO.Security.RoleConstants.IsAdmin(adminRole);
+                    bool isSalesUser = VLXD_PRO.Security.RoleConstants.IsSales(adminRole);
+                    bool isShipperUser = VLXD_PRO.Security.RoleConstants.IsShipper(adminRole);
+
+                    // Dynamic role badge next to VLXD-PRO logo
+                    string roleBadgeText = "Admin";
+                    string roleBadgeClass = "bg-warning text-dark";
+                    if (isAdminUser)
+                    {
+                        roleBadgeText = "Admin";
+                        roleBadgeClass = "bg-warning text-dark";
+                    }
+                    else if (isShipperUser)
+                    {
+                        roleBadgeText = "Shipper";
+                        roleBadgeClass = "bg-info text-dark";
+                    }
+                    else if (isSalesUser)
+                    {
+                        roleBadgeText = "Nhân Viên";
+                        roleBadgeClass = "bg-primary text-white";
+                    }
+                    else
+                    {
+                        roleBadgeText = "Nhân Viên";
+                        roleBadgeClass = "bg-secondary text-white";
+                    }
+
+                    // Display job title: Prefer NhanVien.ChucVu from DB if clean, fallback to RoleConstants
+                    string roleDisplayName = !string.IsNullOrWhiteSpace(currentNv?.ChucVu)
+                        ? currentNv.ChucVu
+                        : VLXD_PRO.Security.RoleConstants.GetRoleDisplayName(adminRole);
+                }
+
+                <a href="@(isShipperUser ? Url.Action("Index", "DeliveryManager", new { area = "Admin" }) : Url.Action("Index", "Dashboard", new { area = "Admin" }))" class="d-flex align-items-center mb-4 text-white text-decoration-none fs-4 fw-bold">
+                    <i class="fa-solid fa-trowel-bricks text-warning me-2"></i>
+                    VLXD-PRO
+                    <span class="badge @roleBadgeClass ms-2 fs-6">@roleBadgeText</span>
+                </a>
+
+                <!-- Sidebar Admin Profile -->
+                <div class="d-flex align-items-center mb-4 p-2 rounded bg-dark">
+                    <div class="avatar @(isShipperUser ? "bg-info" : "bg-warning") text-dark fw-bold rounded-circle p-2 px-3 me-2">
+                        @adminName.Substring(0, 1).ToUpper()
+                    </div>
+                    <div>
+                        <div class="text-white fw-bold small text-truncate" style="max-width: 140px;" title="@adminName">@adminName</div>
+                        <div class="text-warning extra-small" style="font-size: 0.72rem;">@roleDisplayName</div>
+                    </div>
+                </div>
+
+                <hr class="border-secondary" />
+
+                <ul class="nav nav-pills flex-column mb-auto">
+                    @{
+                        string currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                        string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                        string currentStatus = Request.QueryString["status"] ?? "";
+                    }
+
+                    <!-- SECTION 1: TỔNG QUAN -->
+                    <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-2 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                        TỔNG QUAN
+                    </li>
+                    <li class="nav-item">
+                        <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("Dashboard", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                            <i class="fa-solid fa-chart-line text-warning me-2"></i>
+                            @(isSalesUser ? "Doanh Thu Cá Nhân" : (isShipperUser ? "Lịch Trình Của Tôi" : "Dashboard Doanh Thu"))
+                        </a>
+                    </li>
+                    @if (isAdminUser)
+                    {
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "ReportManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ReportManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-chart-pie text-warning me-2"></i> Báo Cáo Doanh Thu
+                            </a>
+                        </li>
+                    }
+
+                    @if (isAdminUser || isSalesUser)
+                    {
+                        <!-- SECTION 2: BÁN HÀNG & ĐƠN HÀNG -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            BÁN HÀNG & ĐƠN HÀNG
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "OrderManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("OrderManager", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(currentStatus) ? "active" : "")">
+                                <i class="fa-solid fa-cart-flatbed text-primary me-2"></i> Quản Lý Đơn Hàng
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "ReturnManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ReturnManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-arrow-rotate-left text-danger me-2"></i> Quản Lý Đổi Trả
+                            </a>
+                        </li>
+                    }
+
+                    @if (isAdminUser || isShipperUser || isSalesUser)
+                    {
+                        <!-- SECTION: GIAO NHẬN -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            GIAO NHẬN & ĐIỀU PHỐI
+                        </li>
+                        if (isShipperUser)
+                        {
+                            <li class="nav-item">
+                                <a href="@Url.Action("OrderPool", "DeliveryManager", new { area = "Admin" })" class="nav-link d-flex align-items-center justify-content-between @(currentCtrl.Equals("DeliveryManager", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("OrderPool", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                    <div>
+                                        <i class="fa-solid fa-box-open text-warning me-2"></i> Hồ Nhận Đơn
+                                    </div>
+                                    <span class="badge bg-danger rounded-pill shipper-pool-badge" style="display: none;">0</span>
+                                </a>
+                            </li>
+                        }
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "DeliveryManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("DeliveryManager", StringComparison.OrdinalIgnoreCase) && !currentAction.Equals("OrderPool", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-truck-ramp-box text-info me-2"></i> @(isShipperUser ? "Đơn Giao Của Tôi & Bản Đồ" : "Quản Lý Giao Hàng & Phân Công")
+                            </a>
+                        </li>
+                    }
+
+                    @if (isAdminUser || isSalesUser)
+                    {
+                        <!-- SECTION 3: HÀNG HÓA & KHO -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            HÀNG HÓA & KHO
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "ProductManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ProductManager", StringComparison.OrdinalIgnoreCase) && !currentAction.Equals("InventoryMovement", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-boxes-stacked text-info me-2"></i> Quản Lý Sản Phẩm
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "CatalogManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("CatalogManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-tags text-warning me-2"></i> Danh Mục, Quy Cách &amp; ĐVT
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("InventoryMovement", "ProductManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ProductManager", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("InventoryMovement", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-chart-column text-primary me-2"></i> Biến Động Tồn Kho
+                            </a>
+                        </li>
+                        if (isAdminUser)
+                        {
+                            <li class="nav-item">
+                                <a href="@Url.Action("Index", "SupplierManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("SupplierManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                    <i class="fa-solid fa-truck-field text-warning me-2"></i> Quản Lý Nhà Cung Cấp
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="@Url.Action("Index", "ImportManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ImportManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                    <i class="fa-solid fa-file-invoice text-success me-2"></i> Quản Lý Nhập Hàng
+                                </a>
+                            </li>
+                        }
+
+                        <!-- SECTION 4: MARKETING & CSKH -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            MARKETING & CSKH
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "PromotionManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("PromotionManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-percent text-danger me-2"></i> Quản Lý Khuyến Mãi
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "CustomerManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("CustomerManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-users text-light me-2"></i> Quản Lý Khách Hàng
+                            </a>
+                        </li>
+                    }
+
+                    @if (isAdminUser)
+                    {
+                        <!-- SECTION 5: HỆ THỐNG -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            HỆ THỐNG
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "AccountManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("AccountManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-users-gear text-warning me-2"></i> Quản Lý Tài Khoản (Admin)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "PaymentConfig", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("PaymentConfig", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-qrcode text-success me-2"></i> Cài Đặt Thanh Toán QR
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "DepositSettings", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("DepositSettings", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-hand-holding-dollar text-warning me-2"></i> Cài Đặt Đặt Cọc
+                            </a>
+                        </li>
+                    }
+                    else if (isSalesUser)
+                    {
+                        <!-- SECTION: TRA CỨU SẢN PHẨM & KHÁCH HÀNG CHO SALES -->
+                        <li class="nav-header text-uppercase text-secondary fw-bold px-3 pt-3 pb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                            TRA CỨU & KHÁCH HÀNG
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "ProductManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("ProductManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-boxes-stacked text-info me-2"></i> Tra Cứu Giá & Tồn Kho
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="@Url.Action("Index", "CustomerManager", new { area = "Admin" })" class="nav-link @(currentCtrl.Equals("CustomerManager", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                <i class="fa-solid fa-users text-light me-2"></i> Danh Sách Khách Hàng
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                <hr class="border-secondary" />
+
+                <div>
+                    <a href="@Url.Action("Index", "Home", new { area = "" })" target="_blank" class="btn btn-outline-warning w-100 btn-sm mb-2">
+                        <i class="fa-solid fa-globe me-1"></i> Xem Trang Web
+                    </a>
+                    <a href="@Url.Action("Logout", "Account", new { area = "" })" class="btn btn-outline-danger w-100 btn-sm">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i> Đăng Xuất
+                    </a>
+                </div>
+            </div>
+
+            <!-- Main Admin Content Area -->
+            <div class="col-lg-10 col-md-9 p-0 d-flex flex-column min-vh-100">
+                <!-- Top Navbar -->
+                <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom px-4 py-3">
+                    <div class="container-fluid p-0">
+                        <h4 class="mb-0 fw-bold text-dark">@ViewBag.Title</h4>
+                        <div class="d-flex align-items-center gap-3">
+                            <!-- NOTIFICATION BELL FOR SHIPPER / ADMIN / SALES -->
+                            <div class="dropdown" id="notificationDropdown">
+                                <button class="btn btn-light position-relative border rounded-circle p-2 d-flex align-items-center justify-content-center shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 40px; height: 40px;" title="Thông báo đơn hàng mới">
+                                    <i class="fa-solid fa-bell text-secondary fs-5"></i>
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge" style="display: none; font-size: 0.7rem;">
+                                        0
+                                    </span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: 330px; max-height: 420px; overflow-y: auto;">
+                                    <li class="dropdown-header fw-bold text-dark d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                                        @if (isShipperUser)
+                                        {
+                                            <span><i class="fa-solid fa-truck-fast text-primary me-2"></i>Đơn Giao Chờ Nhận</span>
+                                        }
+                                        else
+                                        {
+                                            <span><i class="fa-solid fa-bell-concierge text-danger me-2"></i>Đơn Mới Chờ Xác Nhận</span>
+                                        }
+                                        <span class="badge bg-danger rounded-pill notification-badge" style="display: none;">0 mới</span>
+                                    </li>
+                                    <div id="notificationItemsContainer">
+                                        <li class="text-center text-muted py-3 small">Không có đơn hàng mới nào cần xử lý.</li>
+                                    </div>
+                                    <li class="border-top pt-2 mt-2 text-center">
+                                        @if (isShipperUser)
+                                        {
+                                            <a href="@Url.Action("OrderPool", "DeliveryManager", new { area = "Admin" })" class="btn btn-warning btn-sm w-100 fw-bold">
+                                                <i class="fa-solid fa-box-open me-1"></i> Xem Hồ Nhận Đơn
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@Url.Action("Index", "OrderManager", new { area = "Admin", status = "Chờ xác nhận" })" class="btn btn-danger btn-sm w-100 fw-bold">
+                                                <i class="fa-solid fa-list-check me-1"></i> Xem Đơn Chờ Xác Nhận
+                                            </a>
+                                        }
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
+                                <i class="fa-solid fa-circle text-success me-1" style="font-size: 0.6rem;"></i> Hệ Thống Hoạt Động
+                            </span>
+                            <div class="text-muted small d-none d-md-block">
+                                <i class="fa-solid fa-clock me-1"></i> @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                            <div class="dropdown">
+                                <button class="btn btn-light border d-flex align-items-center gap-2 px-3 py-1 shadow-sm rounded-pill" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fa-solid fa-circle-user fs-5 text-primary"></i>
+                                    <div class="text-start d-none d-sm-block">
+                                        <div class="fw-bold small text-dark lh-1">@adminName</div>
+                                        <span class="badge @roleBadgeClass" style="font-size: 0.65rem;">@roleBadgeText</span>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down small text-muted ms-1"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    <li class="px-3 py-2 border-bottom">
+                                        <div class="fw-bold text-dark">@adminName</div>
+                                        <div class="text-muted small">Vai trò: @adminRole</div>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item py-2 text-danger fw-bold" href="@Url.Action("Logout", "Account", new { area = "" })">
+                                            <i class="fa-solid fa-right-from-bracket me-2"></i> Đăng Xuất
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- Page Body -->
+                <div class="p-4 flex-grow-1">
+                    @RenderBody()
+                </div>
+
+                <!-- Footer -->
+                <footer class="bg-white border-top p-3 text-center text-muted small">
+                    VLXD-PRO Admin Management System &copy; @DateTime.Now.Year
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real-time Order & Delivery Toast Notification -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="deliveryToast" class="toast align-items-center text-bg-warning border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-bold text-dark">
+                    <i class="fa-solid fa-bell me-2 fs-5 text-danger"></i>
+                    <span id="deliveryToastMsg">Có đơn hàng mới cần xử lý!</span>
+                </div>
+                @if (isShipperUser)
+                {
+                    <a href="@Url.Action("OrderPool", "DeliveryManager", new { area = "Admin" })" class="btn btn-dark btn-sm my-auto me-2">Nhận ngay</a>
+                }
+                else
+                {
+                    <a href="@Url.Action("Index", "OrderManager", new { area = "Admin", status = "Chờ xác nhận" })" class="btn btn-dark btn-sm my-auto me-2">Xem ngay</a>
+                }
+                <button type="button" class="btn-close btn-close-dark me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    <script src="~/Scripts/vlxd-input-validation.js"></script>
+    <script>
+        (function () {
+            // Tab-isolated session manager for VLXD-PRO
+            var tabId = sessionStorage.getItem('VLXD_TAB_ID');
+            if (!tabId) {
+                tabId = 'tab_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+                sessionStorage.setItem('VLXD_TAB_ID', tabId);
+            }
+
+            function syncTabCookie() {
+                document.cookie = 'VLXD_TAB_ID=' + encodeURIComponent(tabId) + '; path=/; SameSite=Lax';
+            }
+            syncTabCookie();
+            window.addEventListener('focus', syncTabCookie);
+
+            if (window.jQuery) {
+                $(function () {
+                    $.ajaxSetup({
+                        beforeSend: function (xhr) {
+                            xhr.setRequestHeader('X-Tab-Id', tabId);
+                        }
+                    });
+
+                    $(document).on('submit', 'form', function () {
+                        if (!$(this).find('input[name="tabId"]').length) {
+                            $(this).append('<input type="hidden" name="tabId" value="' + tabId + '" />');
+                        }
+                    });
+
+                    // Global Custom Unit (ĐVT) Management
+                    function loadCustomUnits() {
+                        try {
+                            var savedUnits = JSON.parse(localStorage.getItem('VLXD_CUSTOM_UNITS') || '[]');
+                            savedUnits.forEach(function (u) {
+                                $('select[name="DonViTinh"], #qpDonViTinh, #dbQpDonViTinh, #dvtInput, #editDvtSelect').each(function () {
+                                    var sel = $(this);
+                                    if (!sel.find('option').filter(function () { return $(this).val().toLowerCase() === u.toLowerCase(); }).length) {
+                                        sel.append($('<option>', { value: u, text: u }));
+                                    }
+                                });
+                            });
+                        } catch (e) { }
+                    }
+                    loadCustomUnits();
+
+                    $(document).on('click', '.btn-add-custom-unit', function (e) {
+                        e.preventDefault();
+                        var targetId = $(this).data('target');
+                        var targetSelect = $('#' + targetId);
+                        if (!targetSelect.length) targetSelect = $('select[name="DonViTinh"]');
+
+                        var newUnit = prompt('Nhập tên Đơn vị tính (ĐVT) mới cần thêm (Ví dụ: mét dài, kiện, vỉ, cuộn lớn...):');
+                        if (newUnit && newUnit.trim()) {
+                            newUnit = newUnit.trim();
+                            var optExists = targetSelect.find('option').filter(function () {
+                                return $(this).val().toLowerCase() === newUnit.toLowerCase();
+                            });
+                            if (optExists.length) {
+                                optExists.prop('selected', true);
+                            } else {
+                                targetSelect.append($('<option>', { value: newUnit, text: newUnit, selected: true }));
+                                targetSelect.val(newUnit);
+                                try {
+                                    var customUnits = JSON.parse(localStorage.getItem('VLXD_CUSTOM_UNITS') || '[]');
+                                    if (!customUnits.some(function (u) { return u.toLowerCase() === newUnit.toLowerCase(); })) {
+                                        customUnits.push(newUnit);
+                                        localStorage.setItem('VLXD_CUSTOM_UNITS', JSON.stringify(customUnits));
+                                    }
+                                } catch (e) { }
+                            }
+                            targetSelect.trigger('change');
+                        }
+                    });
+
+                    // Real-time Order & Delivery Polling & Notification Badge
+                    var isShipper = @(isShipperUser ? "true" : "false");
+                    var pollUrl = isShipper 
+                        ? '@Url.Action("GetPendingClaimCount", "DeliveryManager", new { area = "Admin" })' 
+                        : '@Url.Action("GetNewOrdersNotificationJson", "OrderManager", new { area = "Admin" })';
+                    var lastCount = -1;
+
+                    function checkNewOrdersAndDeliveries() {
+                        $.ajax({
+                            url: pollUrl,
+                            type: 'GET',
+                            dataType: 'json',
+                            cache: false,
+                            success: function (res) {
+                                if (res && res.success) {
+                                    var count = res.count || 0;
+                                    var badges = $('.notification-badge, .shipper-pool-badge');
+                                    if (count > 0) {
+                                        badges.text(count > 99 ? '99+' : count).show();
+                                    } else {
+                                        badges.hide();
+                                    }
+
+                                    var container = $('#notificationItemsContainer, #shipperNotificationItems');
+                                    if (container.length) {
+                                        if (count > 0 && res.latest) {
+                                            var itemHtml = '';
+                                            if (isShipper) {
+                                                itemHtml = '<li class="p-2 border-bottom bg-light rounded mb-1">' +
+                                                    '<div class="d-flex justify-content-between small fw-bold text-dark">' +
+                                                    '<span>Đơn #DH' + res.latest.maDonHang + '</span>' +
+                                                    '<span class="text-danger">' + (res.latest.tongTien ? res.latest.tongTien.toLocaleString('vi-VN') + ' đ' : '') + '</span>' +
+                                                    '</div>' +
+                                                    '<div class="text-muted extra-small text-truncate mt-1" style="font-size: 0.78rem;">' +
+                                                    '<i class="fa-solid fa-location-dot text-danger me-1"></i>' + (res.latest.diaChi || '') +
+                                                    '</div>' +
+                                                    '<div class="text-muted extra-small mt-1" style="font-size: 0.75rem;">' +
+                                                    '<span class="badge bg-secondary">' + (res.latest.khuVuc || 'Nội thành') + '</span>' +
+                                                    '</div>' +
+                                                    '</li>';
+                                            } else {
+                                                // Admin / Sales view for new placed orders
+                                                itemHtml = '<li class="p-2 border-bottom bg-light rounded mb-1">' +
+                                                    '<div class="d-flex justify-content-between small fw-bold text-dark">' +
+                                                    '<span>Đơn #DH' + res.latest.maDonHang + ' (' + (res.latest.nguoiNhan || 'Khách') + ')</span>' +
+                                                    '<span class="text-danger">' + (res.latest.tongTien ? res.latest.tongTien.toLocaleString('vi-VN') + ' đ' : '') + '</span>' +
+                                                    '</div>' +
+                                                    '<div class="text-muted extra-small text-truncate mt-1" style="font-size: 0.78rem;">' +
+                                                    '<i class="fa-solid fa-phone text-primary me-1"></i>' + (res.latest.soDienThoai || '') + ' | ' +
+                                                    '<i class="fa-solid fa-location-dot text-danger me-1"></i>' + (res.latest.diaChi || '') +
+                                                    '</div>' +
+                                                    '<div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.75rem;">' +
+                                                    '<span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i>Chờ xác nhận</span>' +
+                                                    '<small class="text-muted">' + (res.latest.ngayDat || '') + '</small>' +
+                                                    '</div>' +
+                                                    '</li>';
+                                            }
+
+                                            if (count > 1) {
+                                                itemHtml += '<li class="text-center text-muted py-1 extra-small" style="font-size: 0.75rem;">Và ' + (count - 1) + ' đơn khác đang chờ...</li>';
+                                            }
+                                            container.html(itemHtml);
+                                        } else {
+                                            var emptyMsg = isShipper ? 'Không có đơn hàng mới nào đang chờ nhận.' : 'Không có đơn hàng mới nào chờ xác nhận.';
+                                            container.html('<li class="text-center text-muted py-3 small">' + emptyMsg + '</li>');
+                                        }
+                                    }
+
+                                    // Display Toast alert if new items arrive
+                                    if (lastCount !== -1 && count > lastCount) {
+                                        var newOrdersCount = count - lastCount;
+                                        var toastEl = document.getElementById('deliveryToast');
+                                        if (toastEl && typeof bootstrap !== 'undefined') {
+                                            var msg = '';
+                                            if (isShipper) {
+                                                msg = 'Có ' + newOrdersCount + ' đơn hàng mới đang chờ bạn nhận giao!';
+                                                if (res.latest) {
+                                                    msg += ' (Đơn #DH' + res.latest.maDonHang + ' - ' + (res.latest.khuVuc || 'Nội thành') + ')';
+                                                }
+                                            } else {
+                                                msg = 'Có ' + newOrdersCount + ' đơn hàng mới từ khách đang chờ xác nhận!';
+                                                if (res.latest) {
+                                                    msg += ' (Đơn #DH' + res.latest.maDonHang + ' - ' + (res.latest.nguoiNhan || 'Khách') + ')';
+                                                }
+                                            }
+                                            $('#deliveryToastMsg').text(msg);
+                                            var toast = new bootstrap.Toast(toastEl, { delay: 8000 });
+                                            toast.show();
+                                        }
+                                    }
+                                    lastCount = count;
+                                }
+                            }
+                        });
+                    }
+
+                    checkNewOrdersAndDeliveries();
+                    setInterval(checkNewOrdersAndDeliveries, 10000); // Poll every 10 seconds
+                });
+            }
+        })();
+    </script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

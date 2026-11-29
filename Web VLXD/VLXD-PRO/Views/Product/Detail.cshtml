@@ -1,0 +1,951 @@
+﻿﻿@model VLXD_PRO.Models.ProductDetailViewModel
+
+@{
+    ViewBag.Title = Model.TenSanPham + " - VLXD-PRO";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn-unit.active {
+        background-color: #FEF3C7;
+        border-color: #F59E0B !important;
+        color: #B45309 !important;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+    .review-scroll-container {
+        max-height: 480px;
+        overflow-y: auto;
+    }
+    .policy-item {
+        border-left: 4px solid #F59E0B;
+        padding-left: 15px;
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="container mb-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb bg-white p-3 rounded-3 shadow-sm border">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none text-muted"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Product", new { categoryId = Model.MaDanhMuc })" class="text-decoration-none text-muted">@Model.TenDanhMuc</a></li>
+            <li class="breadcrumb-item active fw-bold text-warning" aria-current="page">@Model.TenSanPham</li>
+        </ol>
+    </nav>
+
+    <!-- Main Product Detail Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <!-- Left Image Column -->
+                <div class="col-lg-5">
+                    <div class="position-relative bg-light rounded-4 overflow-hidden p-3 text-center border" style="min-height: 380px; display: flex; align-items: center; justify-content: center;">
+                        @if (Model.CoKhuyenMai)
+                        {
+                            <span class="position-absolute top-0 start-0 m-3 badge bg-danger fs-6 px-3 py-2">
+                                -@Model.PhanTramGiam% GIẢM GIÁ
+                            </span>
+                        }
+                        <span class="position-absolute top-0 end-0 m-3 badge badge-dvt fs-6" id="badgeHeaderUnit">
+                            Đơn vị: @Model.DonViTinh
+                        </span>
+                        <img src="@(string.IsNullOrEmpty(Model.HinhAnh) ? "./Content/images/products/no-image.jpg" : Model.HinhAnh)"
+                             alt="@Model.TenSanPham"
+                             class="img-fluid rounded-3"
+                             style="max-height: 350px; object-fit: contain;"
+                             onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                    </div>
+                </div>
+
+                <!-- Right Product Specs & Form -->
+                <div class="col-lg-7">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-secondary">@Model.TenDanhMuc</span>
+                        <span class="text-muted extra-small">Mã SP: #VLXD-@Model.MaSanPham.ToString("D4")</span>
+                    </div>
+
+                    <h2 class="fw-extrabold text-dark mb-3">@Model.TenSanPham</h2>
+
+                    <!-- Ratings Summary -->
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="text-warning me-2 fs-5">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Round(Model.SoSaoTrungBinh))
+                                {
+                                    <i class="fa-solid fa-star"></i>
+                                }
+                                else
+                                {
+                                    <i class="fa-regular fa-star"></i>
+                                }
+                            }
+                        </div>
+                        <span class="fw-bold me-2">@Model.SoSaoTrungBinh.ToString("0.0")</span>
+                        <a href="#reviewsRightCard" class="text-muted small text-decoration-none">(@Model.TongSoDanhGia đánh giá từ khách mua)</a>
+                    </div>
+
+                    <!-- Price Card Section -->
+                    <div class="p-3 rounded-3 mb-3" style="background: #FFF7ED; border: 1px solid #FFEDD5;">
+                        <div class="d-flex align-items-baseline gap-3 mb-1">
+                            <span class="display-6 fw-bold text-danger" id="lblDisplayPrice">@string.Format("{0:N0} đ", Model.GiaKhuyenMai)</span>
+                            <span class="text-muted fs-5" id="lblDisplayUnit">/ @Model.DonViTinh</span>
+                            @if (Model.CoKhuyenMai)
+                            {
+                                <span class="text-muted text-decoration-line-through fs-5" id="lblDisplayOriginalPrice">@string.Format("{0:N0} đ", Model.GiaGoc)</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.TenKhuyenMai))
+                        {
+                            <div class="text-danger small font-weight-bold">
+                                <i class="fa-solid fa-gift me-1"></i> Chương trình ưu đãi: <strong>@Model.TenKhuyenMai</strong>
+                            </div>
+                        }
+                        @if (Model.QuantityPromotion != null)
+                        {
+                            var qp = Model.QuantityPromotion;
+                            string discountDesc = qp.PhanTramGiam > 0 ? (qp.PhanTramGiam + "%") : string.Format("{0:N0} đ", qp.SoTienGiam);
+                            <div class="alert alert-warning py-2 px-3 small border-warning rounded-3 mt-2 mb-0 d-flex align-items-center">
+                                <i class="fa-solid fa-boxes-stacked text-warning fs-5 me-2"></i>
+                                <div>
+                                    <span class="fw-bold text-dark">Ưu đãi mua số lượng:</span> Mua từ <strong class="text-primary">@qp.MinQuantity @Model.DonViTinh</strong> trở lên được giảm ngay <span class="badge bg-danger text-white">@discountDesc</span>!
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Product Variants Selector (Part 1) -->
+                    @if (Model.BienThes != null && Model.BienThes.Any())
+                    {
+                        <div class="mb-3 p-3 bg-light rounded-3 border">
+                            <label class="form-label fw-bold small mb-2 text-dark">
+                                <i class="fa-solid fa-layer-group text-warning me-1"></i> Chọn quy cách / kích thước sản phẩm:
+                            </label>
+                            <div class="d-flex flex-wrap gap-2" id="variantSelectorWrap">
+                                @for (int i = 0; i < Model.BienThes.Count; i++)
+                                {
+                                    var v = Model.BienThes[i];
+                                    <button type="button" class="btn btn-outline-warning btn-variant @(i == 0 ? "active" : "") fw-bold text-start px-3 py-2"
+                                            data-variant-id="@v.MaBienThe"
+                                            data-variant-name="@v.TenBienThe"
+                                            data-price="@((long)v.GiaBan)"
+                                            data-stock="@v.SoLuongTon">
+                                        <div>@v.TenBienThe</div>
+                                        <small class="text-danger">@string.Format("{0:N0} đ", v.GiaBan)</small>
+                                        <div class="extra-small text-muted" style="font-size: 0.72rem;">Sẵn: @v.SoLuongTon @Model.DonViTinh</div>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Flexible Retail Unit Conversion Selector (Part 5) -->
+                    @if (Model.QuyDoiDonVis != null && Model.QuyDoiDonVis.Any())
+                    {
+                        <div class="mb-3 p-3 bg-light rounded-3 border">
+                            <label class="form-label fw-bold small mb-2 text-dark">
+                                <i class="fa-solid fa-scale-balanced text-warning me-1"></i> Chọn đơn vị tính & hình thức bán lẻ:
+                            </label>
+                            <div class="d-flex flex-wrap gap-2" id="unitSelectorWrap">
+                                <!-- Base Unit Pill -->
+                                <button type="button" class="btn btn-outline-warning btn-unit active fw-bold text-start px-3 py-2"
+                                        data-unit="@Model.DonViTinh"
+                                        data-price="@((long)Model.GiaKhuyenMai)"
+                                        data-origprice="@((long)Model.GiaGoc)"
+                                        data-id="">
+                                    <div>@Model.DonViTinh (Nguyên kiện)</div>
+                                    <small class="text-danger">@string.Format("{0:N0} đ", Model.GiaKhuyenMai)</small>
+                                </button>
+
+                                <!-- Converted Retail Units -->
+                                @foreach (var qd in Model.QuyDoiDonVis)
+                                {
+                                    <button type="button" class="btn btn-outline-secondary btn-unit fw-bold text-start px-3 py-2"
+                                            data-unit="@qd.TenDonViQuyDoi"
+                                            data-price="@((long)qd.GiaBanQuyDoi)"
+                                            data-origprice="@((long)qd.GiaBanQuyDoi)"
+                                            data-id="@qd.MaQuyDoi">
+                                        <div>Bán lẻ: @qd.TenDonViQuyDoi</div>
+                                        <small class="text-danger">@string.Format("{0:N0} đ", qd.GiaBanQuyDoi)</small>
+                                        @if (!string.IsNullOrEmpty(qd.GhiChu))
+                                        {
+                                            <span class="badge bg-white text-dark border d-block extra-small mt-1" style="font-size: 0.72rem;">@qd.GhiChu</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Stock Status -->
+                    <div class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <div class="p-2 border rounded-3 bg-light">
+                                    <small class="text-muted d-block">Tình trạng kho hàng:</small>
+                                    @if (Model.SoLuongTon > 0)
+                                    {
+                                        <strong class="text-success"><i class="fa-solid fa-circle-check me-1"></i> Còn hàng (@Model.SoLuongTon @Model.DonViTinh tại kho)</strong>
+                                    }
+                                    else
+                                    {
+                                        <div>
+                                            <strong class="text-danger d-block"><i class="fa-solid fa-circle-xmark me-1"></i> Tạm hết hàng sẵn tại kho</strong>
+                                            <button type="button" class="btn btn-warning btn-sm fw-bold text-dark mt-1" data-bs-toggle="modal" data-bs-target="#bulkOrderModal">
+                                                <i class="fa-solid fa-boxes-packing me-1"></i> Đặt trước số lượng lớn
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="p-2 border rounded-3 bg-light">
+                                    <small class="text-muted d-block">Vận chuyển công trình:</small>
+                                    <strong class="text-dark"><i class="fa-solid fa-truck-moving me-1 text-warning"></i> Xe tải / Xe cẩu chuyên dụng</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity & Add to Cart Form -->
+                    @{
+                        int effectiveMin = 1;
+                        if (Model.ApDungGioiHan && Model.SoLuongToiThieu.HasValue && Model.SoLuongToiThieu.Value > 1)
+                        {
+                            effectiveMin = Model.SoLuongToiThieu.Value;
+                        }
+                        else
+                        {
+                            int retailPolicyMin = VLXD_PRO.Models.RetailPolicyHelper.GetRecommendedMinimum(Model.TenDanhMuc, Model.TenSanPham, Model.DonViTinh);
+                            if (retailPolicyMin > 1)
+                            {
+                                effectiveMin = retailPolicyMin;
+                            }
+                        }
+
+                        int effectiveMax = (Model.ApDungGioiHan && Model.SoLuongToiDa.HasValue && Model.SoLuongToiDa.Value > 0)
+                            ? Model.SoLuongToiDa.Value
+                            : 99999;
+                    }
+
+                    @if (!Model.ChoPhepBanLe)
+                    {
+                        <div class="alert alert-info py-2 px-3 small rounded-3 mb-3 d-flex align-items-center">
+                            <i class="fa-solid fa-industry text-primary fs-5 me-2"></i>
+                            <div>
+                                <strong>Sản phẩm phân phối sỉ:</strong> Mặt hàng này không áp dụng bán lẻ từng món. Quý nhà thầu vui lòng sử dụng chức năng <strong>Đặt hàng số lượng lớn</strong> bên dưới để nhận bảng giá đại lý tốt nhất.
+                            </div>
+                        </div>
+                    }
+                    else if (Model.ApDungGioiHan)
+                    {
+                        <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3 d-flex align-items-center">
+                            <i class="fa-solid fa-sliders text-warning fs-5 me-2"></i>
+                            <div>
+                                <strong>Giới hạn đặt mua:</strong> Số lượng tối thiểu: <span class="badge bg-warning text-dark">@effectiveMin @Model.DonViTinh</span>
+                                @if (Model.SoLuongToiDa.HasValue)
+                                {
+                                    <span> | Số lượng tối đa: <span class="badge bg-secondary">@Model.SoLuongToiDa.Value @Model.DonViTinh</span></span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (effectiveMin > 1)
+                    {
+                        <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3 d-flex align-items-center">
+                            <i class="fa-solid fa-triangle-exclamation text-warning fs-5 me-2"></i>
+                            <div>
+                                <strong>Quy định bán lẻ tại quầy:</strong> Mặt hàng này áp dụng mức mua lẻ tối thiểu từ <strong>@effectiveMin @Model.DonViTinh trở lên</strong> (khách tự chở hoặc giao).
+                            </div>
+                        </div>
+                    }
+
+                    @using (Html.BeginForm("AddToCart", "Cart", FormMethod.Post, new { id = "addToCartForm", @class = "mb-3" }))
+                    {
+                        <input type="hidden" name="productId" value="@Model.MaSanPham" />
+                        <input type="hidden" name="conversionId" id="selectedConversionId" value="" />
+                        <input type="hidden" name="unit" id="selectedUnit" value="@Model.DonViTinh" />
+                        <input type="hidden" name="variantId" id="selectedVariantId" value="@(Model.BienThes != null && Model.BienThes.Any() ? Model.BienThes.First().MaBienThe.ToString() : "")" />
+                        <input type="hidden" name="variantName" id="selectedVariantName" value="@(Model.BienThes != null && Model.BienThes.Any() ? Model.BienThes.First().TenBienThe : "")" />
+
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <label class="fw-bold mb-0">Số lượng:</label>
+                            <div class="input-group" style="width: 150px;">
+                                <button class="btn btn-outline-secondary" type="button" id="btnMinus" @(Model.SoLuongTon <= 0 || !Model.ChoPhepBanLe ? "disabled" : "")>-</button>
+                                <input type="number" name="quantity" id="txtQuantity" class="form-control text-center fw-bold" value="@effectiveMin" min="@effectiveMin" max="@effectiveMax" @(Model.SoLuongTon <= 0 || !Model.ChoPhepBanLe ? "disabled" : "") />
+                                <button class="btn btn-outline-secondary" type="button" id="btnPlus" @(Model.SoLuongTon <= 0 || !Model.ChoPhepBanLe ? "disabled" : "")>+</button>
+                            </div>
+                            <span class="text-muted small">Tạm tính: <strong class="text-danger fs-6" id="lblSubtotal">@string.Format("{0:N0} đ", Model.GiaKhuyenMai * effectiveMin)</strong></span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-3">
+                            @if (Model.ChoPhepBanLe)
+                            {
+                                <button type="submit" name="actionType" value="add" class="btn btn-vlxd-orange btn-lg flex-grow-1" @(Model.SoLuongTon <= 0 ? "disabled" : "")>
+                                    <i class="fa-solid fa-cart-plus me-2"></i> Thêm Vào Giỏ Hàng
+                                </button>
+                                <button type="submit" name="actionType" value="buyNow" class="btn btn-dark btn-lg px-4" @(Model.SoLuongTon <= 0 ? "disabled" : "")>
+                                    Mua Ngay
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-warning btn-lg flex-grow-1 fw-bold text-dark shadow-sm" data-bs-toggle="modal" data-bs-target="#bulkOrderModal">
+                                    <i class="fa-solid fa-boxes-packing me-2"></i> Đặt Hàng Báo Giá Sỉ Ngay
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    <!-- Bulk Order Prompt Card (Vượt Tồn Kho) -->
+                    <div class="card border-warning border-1 rounded-3 bg-warning bg-opacity-10 p-3 mb-4">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div>
+                                <div class="fw-bold text-dark"><i class="fa-solid fa-boxes-packing text-warning me-1"></i> Cần đặt số lượng lớn cho công trình (Vượt tồn kho)?</div>
+                                <small class="text-muted">Đặt trực tiếp từ nhà máy sản xuất, cam kết giao đủ khối lượng tận chân công trình.</small>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-warning fw-bold text-dark px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#bulkOrderModal">
+                                    <i class="fa-solid fa-truck-ramp-box me-1"></i> Đặt Hàng Số Lượng Lớn
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Guarantees -->
+                    <div class="border-top pt-3 d-flex flex-wrap gap-4 text-muted small">
+                        <span><i class="fa-solid fa-shield-check text-warning me-1"></i> Chuẩn mác kỹ thuật & CO/CQ</span>
+                        <span><i class="fa-solid fa-rotate text-warning me-1"></i> Đổi trả hàng lỗi trong 7 ngày</span>
+                        <span><i class="fa-solid fa-file-invoice text-warning me-1"></i> Xuất hóa đơn VAT công trình</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         TWO-COLUMN SECTION:
+         LEFT: TABS (MÔ TẢ + QUY ĐỊNH MUA HÀNG VÀ ĐỔI TRẢ)
+         RIGHT: ĐÁNH GIÁ TỪ KHÁCH HÀNG (PART 4)
+         =================================================================== -->
+    <div class="row g-4 mb-5">
+        <!-- Left: Product Specifications & Purchasing Policies -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom p-0">
+                    <ul class="nav nav-tabs card-header-tabs m-0 border-0" id="productDetailTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold py-3 px-4 text-dark" id="desc-tab" data-bs-toggle="tab" data-bs-target="#desc-pane" type="button" role="tab">
+                                <i class="fa-solid fa-file-lines me-2 text-warning"></i> Mô Tả & Thông Số Kỹ Thuật
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold py-3 px-4 text-dark" id="policy-tab" data-bs-toggle="tab" data-bs-target="#policy-pane" type="button" role="tab">
+                                <i class="fa-solid fa-handshake-angle me-2 text-warning"></i> Quy Định Mua Hàng & Đổi Trả
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content" id="productDetailTabsContent">
+                        <!-- Tab 1: Description -->
+                        <div class="tab-pane fade show active" id="desc-pane" role="tabpanel">
+                            <h5 class="fw-bold mb-3 text-dark">Thông Tin Chi Tiết & Ứng Dụng Vật Liệu</h5>
+                            <p class="text-dark" style="line-height: 1.8;">
+                                @(string.IsNullOrEmpty(Model.MoTa) ? "Sản phẩm vật liệu xây dựng chất lượng cao, đạt đầy đủ chứng nhận mác kỹ thuật và tiêu chuẩn nghiệm thu cho công trình xây dựng dân dụng & công nghiệp." : Model.MoTa)
+                            </p>
+
+                            <h6 class="fw-bold mt-4 mb-3 text-dark"><i class="fa-solid fa-table-list text-warning me-2"></i>Bảng Quy Cách & Tiêu Chuẩn Kỹ Thuật</h6>
+                            <table class="table table-bordered table-striped">
+                                <tbody>
+                                    <tr>
+                                        <th style="width: 200px;" class="bg-light">Tên sản phẩm</th>
+                                        <td class="fw-bold text-dark">@Model.TenSanPham</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light">Danh mục vật liệu</th>
+                                        <td>@Model.TenDanhMuc</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light">Đơn vị chuẩn kho</th>
+                                        <td><span class="badge bg-secondary">@Model.DonViTinh</span></td>
+                                    </tr>
+                                    @if (Model.QuyDoiDonVis != null && Model.QuyDoiDonVis.Any())
+                                    {
+                                        <tr>
+                                            <th class="bg-light">Quy cách bán lẻ hỗ trợ</th>
+                                            <td>
+                                                <ul class="mb-0 ps-3">
+                                                    @foreach (var q in Model.QuyDoiDonVis)
+                                                    {
+                                                        <li><strong>@q.TenDonViQuyDoi:</strong> @q.GhiChu (@string.Format("{0:N0} đ/{1}", q.GiaBanQuyDoi, q.TenDonViQuyDoi))</li>
+                                                    }
+                                                </ul>
+                                            </td>
+                                        </tr>
+                                    }
+                                    <tr>
+                                        <th class="bg-light">Tồn kho sẵn sàng</th>
+                                        <td class="text-success fw-bold">@Model.SoLuongTon @Model.DonViTinh</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light">Phương thức giao hàng</th>
+                                        <td>Xe tải ben, xe cẩu tự hành bốc dỡ tận chân công trình</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Tab 2: Purchasing & Return Policy (Replacing Lịch sử giá bán) -->
+                        <div class="tab-pane fade" id="policy-pane" role="tabpanel">
+                            <h5 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-shield-halved text-warning me-2"></i>Chính Sách Bán Hàng & Quy Định Đổi Trả Vật Liệu Xây Dựng</h5>
+
+                            <div class="policy-item">
+                                <h6 class="fw-bold text-dark mb-1">1. Quy định giao nhận và kiểm tra tại chân công trình</h6>
+                                <p class="text-muted small mb-0">
+                                    - Khách hàng hoặc chỉ huy công trình vui lòng kiểm tra kỹ số lượng, tem mác nhà máy và quy cách sản phẩm trước khi xe ben/xe cẩu hạ hàng.<br />
+                                    - Đối với cát, đá: kiểm tra thể tích thành thùng xe ben theo barem quy chuẩn.<br />
+                                    - Đối với xi măng, sắt thép: kiểm tra mác dập nổi, hạn sử dụng và niêm phong bao bì.
+                                </p>
+                            </div>
+
+                            <div class="policy-item">
+                                <h6 class="fw-bold text-dark mb-1">2. Chính sách Đổi / Trả hàng trong vòng 07 ngày</h6>
+                                <p class="text-muted small mb-0">
+                                    - Cửa hàng hỗ trợ đổi trả trong vòng <strong>07 ngày</strong> kể từ khi giao hàng đối với các sản phẩm còn nguyên bao bì, chưa ngấm nước, ẩm mốc hoặc rách nát.<br />
+                                    - Vật tư cắt lẻ theo quy cách riêng của khách (như sắt cây cắt mét lẻ, sơn pha màu vi tính) chỉ được đổi trả khi phát hiện lỗi kỹ thuật từ nhà sản xuất.<br />
+                                    - Hàng dư thừa sau thi công công trình sẽ được VLXD-PRO thu mua lại theo thỏa thuận nếu đạt chất lượng nguyên vẹn.
+                                </p>
+                            </div>
+
+                            <div class="policy-item">
+                                <h6 class="fw-bold text-dark mb-1">3. Cước phí vận chuyển và bốc dỡ chuyên dụng</h6>
+                                <p class="text-muted small mb-0">
+                                    - <strong>Nội thành TP.HCM:</strong> Phí xe tải chuẩn 150.000 đ. Miễn phí 100% cước giao cho đơn hàng từ 10.000.000 đ trở lên.<br />
+                                    - <strong>Ngoại thành & Các tỉnh lân cận:</strong> Phí xe tải 350.000 đ. Giảm còn 150.000 đ cho đơn hàng từ 15.000.000 đ trở lên.<br />
+                                    - Tài xế hỗ trợ hạ hàng an toàn trong bán kính 5m quanh xe tải.
+                                </p>
+                            </div>
+
+                            <div class="policy-item mb-0">
+                                <h6 class="fw-bold text-dark mb-1">4. Cam kết chất lượng và chứng chỉ xuất xưởng CO/CQ</h6>
+                                <p class="text-muted small mb-0">
+                                    - 100% sản phẩm phân phối bởi VLXD-PRO có nguồn gốc xuất xứ chính hãng, xuất hóa đơn tài chính (VAT) hợp lệ phục vụ quyết toán công trình.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Customer Reviews Section (Part 4) -->
+        <div class="col-lg-5" id="reviewsRightCard">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-dark text-white p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-star text-warning me-2"></i>ĐÁNH GIÁ TỪ KHÁCH HÀNG</h5>
+                        <span class="badge bg-warning text-dark fw-bold">@Model.TongSoDanhGia đánh giá</span>
+                    </div>
+                </div>
+                <div class="card-body p-4 d-flex flex-column">
+                    <!-- Rating Overall Box -->
+                    <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-3 border">
+                        <div class="text-center pe-3 border-end">
+                            <h2 class="display-5 fw-bold text-warning mb-0">@Model.SoSaoTrungBinh.ToString("0.0")</h2>
+                            <div class="text-warning small">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= Math.Round(Model.SoSaoTrungBinh))
+                                    {
+                                        <i class="fa-solid fa-star"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="fa-regular fa-star"></i>
+                                    }
+                                }
+                            </div>
+                        </div>
+                        <div class="ps-3 flex-grow-1 small text-muted">
+                            <div><i class="fa-solid fa-circle-check text-success me-1"></i> 100% Đánh giá từ khách đã mua thực tế</div>
+                            <div class="mt-1"><i class="fa-solid fa-truck-ramp-box text-primary me-1"></i> Đơn hàng đã giao hoàn tất tại VLXD-PRO</div>
+                        </div>
+                    </div>
+
+                    <!-- Reviews List -->
+                    <div class="review-scroll-container pe-1 mb-4 flex-grow-1">
+                        @if (Model.DanhGias.Any())
+                        {
+                            foreach (var r in Model.DanhGias)
+                            {
+                                <div class="border-bottom pb-3 mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <strong class="text-dark small"><i class="fa-solid fa-user-circle me-1 text-secondary"></i>@r.TenKhachHang</strong>
+                                        <small class="text-muted" style="font-size: 0.75rem;">@r.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")</small>
+                                    </div>
+
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <div class="text-warning small">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= r.SoSao)
+                                                {
+                                                    <i class="fa-solid fa-star"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="fa-regular fa-star"></i>
+                                                }
+                                            }
+                                        </div>
+                                        <span class="badge bg-success-subtle text-success border border-success extra-small" style="font-size: 0.72rem;">
+                                            <i class="fa-solid fa-circle-check me-1"></i>Đã mua hàng
+                                        </span>
+                                        @if (r.NgayMuaHang.HasValue)
+                                        {
+                                            <small class="text-muted extra-small" style="font-size: 0.72rem;">(Ngày mua: @r.NgayMuaHang.Value.ToString("dd/MM/yyyy"))</small>
+                                        }
+                                    </div>
+                                    <p class="mb-0 text-dark small" style="line-height: 1.6;">@r.NoiDung</p>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-4 text-muted">
+                                <i class="fa-solid fa-comment-slash fs-2 mb-2 text-secondary d-block"></i>
+                                <span class="small">Chưa có đánh giá nào cho sản phẩm này.</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Review Form or Restriction Notice (Part 4) -->
+                    <div class="pt-3 border-top mt-auto">
+                        @if (Model.CanReview)
+                        {
+                            <h6 class="fw-bold mb-2 text-dark small"><i class="fa-solid fa-pen-to-square text-warning me-1"></i>Viết nhận xét của bạn:</h6>
+                            if (Model.CustomerPurchasedDate.HasValue)
+                            {
+                                <div class="badge bg-light text-success border mb-2 d-block text-start p-2">
+                                    <i class="fa-solid fa-receipt me-1"></i> Bạn đã nhận sản phẩm vào ngày: <strong>@Model.CustomerPurchasedDate.Value.ToString("dd/MM/yyyy")</strong>
+                                </div>
+                            }
+
+                            using (Html.BeginForm("SubmitReview", "Product", FormMethod.Post, new { @class = "card p-3 bg-light border-0" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="maSanPham" value="@Model.MaSanPham" />
+
+                                <div class="mb-2">
+                                    <label class="form-label fw-bold extra-small mb-1">Mức độ hài lòng (*)</label>
+                                    <select name="soSao" class="form-select form-select-sm fw-bold text-warning" required>
+                                        <option value="5" selected>⭐⭐⭐⭐⭐ (5 sao - Rất tốt)</option>
+                                        <option value="4">⭐⭐⭐⭐ (4 sao - Tốt)</option>
+                                        <option value="3">⭐⭐⭐ (3 sao - Đạt chuẩn)</option>
+                                        <option value="2">⭐⭐ (2 sao - Chưa hài lòng)</option>
+                                        <option value="1">⭐ (1 sao - Kém)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label fw-bold extra-small mb-1">Nội dung nhận xét (*)</label>
+                                    <textarea name="noiDung" class="form-control form-control-sm" rows="3" placeholder="Nhận xét về chất lượng vật liệu, độ chuẩn mác, thời gian xe giao..." required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold shadow-sm">
+                                    <i class="fa-solid fa-paper-plane me-1"></i> Gửi Đánh Giá Ngay
+                                </button>
+                            }
+                        }
+                        else
+                        {
+                            <div class="alert alert-light border rounded-3 text-center p-3 mb-0">
+                                <i class="fa-solid fa-shield-halved text-warning fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold text-dark small mb-1">Quy định đánh giá minh bạch</div>
+                                <p class="text-muted extra-small mb-2" style="font-size: 0.8rem;">
+                                    @Model.ReviewEligibilityMessage
+                                </p>
+                                @if (Session["KhachHang"] == null)
+                                {
+                                    <a href="@Url.Action("Login", "Account", new { returnUrl = Request.RawUrl })" class="btn btn-sm btn-outline-warning fw-bold">
+                                        <i class="fa-solid fa-right-to-bracket me-1"></i> Đăng nhập tài khoản
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================
+         RELATED PRODUCTS
+         =================================================================== -->
+    @if (Model.SanPhamLienQuan.Any())
+    {
+        <div class="mb-5">
+            <h4 class="fw-bold mb-4"><i class="fa-solid fa-boxes-stacked text-warning me-2"></i>SẢN PHẨM CÙNG DANH MỤC</h4>
+            <div class="row g-4">
+                @foreach (var p in Model.SanPhamLienQuan)
+                {
+                    <div class="col-xl-3 col-lg-4 col-md-6">
+                        <div class="vlxd-card">
+                            <div class="vlxd-card-img-wrap">
+                                <span class="position-absolute top-0 end-0 m-2 badge badge-dvt">
+                                    @p.DonViTinh
+                                </span>
+                                <img src="@(string.IsNullOrEmpty(p.HinhAnh) ? "./Content/images/products/no-image.jpg" : p.HinhAnh)" alt="@p.TenSanPham" class="vlxd-card-img" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                            </div>
+                            <div class="vlxd-card-body">
+                                <span class="text-muted extra-small mb-1" style="font-size: 0.75rem;">@p.TenDanhMuc</span>
+                                <a href="@Url.Action("Detail", "Product", new { id = p.MaSanPham })" class="text-decoration-none">
+                                    <h6 class="vlxd-card-title">@p.TenSanPham</h6>
+                                </a>
+                                <div class="mt-auto">
+                                    <div class="d-flex align-items-baseline mb-2">
+                                        <span class="vlxd-card-price">@string.Format("{0:N0} đ", p.GiaKhuyenMai)</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="vlxd-stock-indicator">
+                                            <i class="fa-solid fa-circle-check me-1"></i> Tồn: @p.SoLuongTon
+                                        </span>
+                                        <a href="@Url.Action("Detail", "Product", new { id = p.MaSanPham })" class="btn btn-vlxd-outline btn-sm">
+                                            Chi Tiết
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal Đặt Hàng Số Lượng Lớn (Vượt Tồn Kho) -->
+<div class="modal fade" id="bulkOrderModal" tabindex="-1" aria-labelledby="bulkOrderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white p-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning text-dark p-2 rounded-circle me-3">
+                        <i class="fa-solid fa-boxes-packing fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-white mb-0" id="bulkOrderModalLabel">Đặt Hàng Số Lượng Lớn Cho Công Trình</h5>
+                        <small class="text-white-50">Cung ứng vật liệu vượt tồn kho trực tiếp từ nhà máy sản xuất</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            @using (Html.BeginForm("CreateBulkOrder", "Order", FormMethod.Post, new { id = "modalBulkOrderForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ProductId" value="@Model.MaSanPham" />
+                <input type="hidden" name="ConversionId" id="modalConversionId" value="" />
+                <input type="hidden" name="SelectedUnit" id="modalSelectedUnit" value="@Model.DonViTinh" />
+                <input type="hidden" name="UnitPrice" id="modalUnitPrice" value="@((long)Model.GiaKhuyenMai)" />
+
+                <div class="modal-body p-4">
+                    <!-- Product Info Header -->
+                    <div class="p-3 bg-light rounded-3 border mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center">
+                            <img src="@(string.IsNullOrEmpty(Model.HinhAnh) ? "./Content/images/products/no-image.jpg" : Model.HinhAnh)"
+                                 alt="@Model.TenSanPham"
+                                 class="rounded-3 border me-3"
+                                 style="width: 56px; height: 56px; object-fit: cover;"
+                                 onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">@Model.TenSanPham</h6>
+                                <small class="text-muted">Đơn giá: <strong class="text-danger" id="modalLblPrice">@Model.GiaKhuyenMai.ToString("N0") đ</strong> / <span id="modalLblUnit">@Model.DonViTinh</span> | Tồn sẵn: @Model.SoLuongTon @Model.DonViTinh</small>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge bg-warning text-dark px-3 py-2">
+                                <i class="fa-solid fa-truck-ramp-box me-1"></i>Đơn đặt trước công trình
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Quantity Input -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark">Số lượng cần đặt (*):</label>
+                            <div class="input-group">
+                                <button type="button" class="btn btn-outline-secondary" id="modalBtnMinus">-</button>
+                                <input type="number" name="Quantity" id="modalTxtQty" class="form-control text-center fw-bold text-danger fs-5" value="@(Model.SoLuongTon > 0 ? Model.SoLuongTon + 50 : 100)" min="1" max="1000000" required />
+                                <button type="button" class="btn btn-outline-secondary" id="modalBtnPlus">+</button>
+                                <span class="input-group-text bg-light fw-bold modalUnitText">@Model.DonViTinh</span>
+                            </div>
+                            <small class="text-muted">Nhập số lượng thực tế cần cho công trình của bạn.</small>
+                        </div>
+
+                        <!-- Expected Date -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-dark">Ngày mong muốn nhận hàng:</label>
+                            <input type="text" name="ExpectedDeliveryDate" class="form-control" placeholder="Ví dụ: Giao trong 3 ngày tới hoặc 30/10/2026" value="Giao trong 2-3 ngày tới" />
+                            <small class="text-muted">Tiến độ thi công hoặc ngày đổ bê tông/xây móng.</small>
+                        </div>
+
+                        <!-- Customer Info -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-dark">Họ và tên người nhận / Đại diện nhà thầu (*):</label>
+                            <input type="text" name="CustomerName" class="form-control" placeholder="Ví dụ: Nguyễn Văn A" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-dark">Số điện thoại liên hệ (*):</label>
+                            <input type="text" name="CustomerPhone" class="form-control phone-input" placeholder="0908123456" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" title="Số điện thoại phải gồm đúng 10 chữ số (0-9)" />
+                        </div>
+
+                        <!-- Delivery Address & Zone -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-dark">Địa chỉ công trình / giao nhận vật liệu (*):</label>
+                            <input type="text" name="DeliveryAddress" class="form-control" placeholder="Số nhà, tên đường, phường, quận/huyện, tỉnh/thành..." required />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-dark">Khu vực công trình (để tính cước xe tải):</label>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <div class="form-check p-2 border rounded bg-light">
+                                        <input class="form-check-input" type="radio" name="DeliveryZone" id="modalZoneNoiThanh" value="Nội thành" checked />
+                                        <label class="form-check-label small fw-bold" for="modalZoneNoiThanh">
+                                            Nội thành TP.HCM (Cước 150k - Miễn phí từ 10tr)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-check p-2 border rounded bg-light">
+                                        <input class="form-check-input" type="radio" name="DeliveryZone" id="modalZoneNgoaiThanh" value="Ngoại thành" />
+                                        <label class="form-check-label small fw-bold" for="modalZoneNgoaiThanh">
+                                            Ngoại thành & Lân cận (Cước 350k - Giảm còn 150k từ 15tr)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-dark">Ghi chú yêu cầu công trình:</label>
+                            <input type="text" name="Notes" class="form-control" placeholder="Yêu cầu xe cẩu, đường cấm tải, thời gian nhận hàng..." />
+                        </div>
+                    </div>
+
+                    <!-- Cost Estimate Preview -->
+                    <div class="card bg-warning bg-opacity-10 border-warning border-1 rounded-3 p-3 mt-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Tiền vật liệu:</span>
+                            <strong id="modalSubtotal">0 đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Cước xe tải:</span>
+                            <strong class="text-danger" id="modalShipping">150.000 đ</strong>
+                        </div>
+                        <hr class="my-1" />
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Tổng tạm tính:</span>
+                            <strong class="text-danger fs-5" id="modalGrandTotal">0 đ</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-warning fw-bold text-dark px-4 shadow-sm">
+                        <i class="fa-solid fa-paper-plane me-1"></i> Gửi Yêu Cầu Đặt Hàng Lớn
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+    $(document.body).ready(function () {
+        var unitPrice = @((long)Model.GiaKhuyenMai);
+        var originalPrice = @((long)Model.GiaGoc);
+        var currentUnit = "@Model.DonViTinh";
+        var currentStock = @Model.SoLuongTon;
+        var isBrick = "@Model.TenSanPham".toLowerCase().indexOf("gạch") >= 0 || "@Model.TenDanhMuc".toLowerCase().indexOf("gạch") >= 0;
+
+        function getMinQtyForUnit(unit) {
+            var u = (unit || currentUnit).toLowerCase();
+            if (isBrick && u.indexOf("viên") >= 0) return 50;
+            return 1;
+        }
+
+        function updateSubtotal() {
+            var minLimit = getMinQtyForUnit(currentUnit);
+            $("#txtQuantity").attr("min", minLimit);
+            var q = parseInt($("#txtQuantity").val()) || minLimit;
+            if (q < minLimit) q = minLimit;
+            $("#txtQuantity").val(q);
+            var subtotal = q * unitPrice;
+            $("#lblSubtotal").text(subtotal.toLocaleString('vi-VN') + " đ");
+        }
+
+        $("#btnMinus").click(function () {
+            var minLimit = getMinQtyForUnit(currentUnit);
+            var q = parseInt($("#txtQuantity").val()) || minLimit;
+            var step = (isBrick && currentUnit.toLowerCase().indexOf("viên") >= 0) ? 10 : 1;
+            if (q - step >= minLimit) {
+                $("#txtQuantity").val(q - step);
+            } else {
+                $("#txtQuantity").val(minLimit);
+            }
+            updateSubtotal();
+        });
+
+        $("#btnPlus").click(function () {
+            var minLimit = getMinQtyForUnit(currentUnit);
+            var q = parseInt($("#txtQuantity").val()) || minLimit;
+            var step = (isBrick && currentUnit.toLowerCase().indexOf("viên") >= 0) ? 10 : 1;
+            $("#txtQuantity").val(q + step);
+            updateSubtotal();
+        });
+
+        $("#txtQuantity").on("change input", function () {
+            updateSubtotal();
+        });
+
+        // Intercept normal cart submission if quantity exceeds stock
+        $("#addToCartForm").submit(function (e) {
+            var q = parseInt($("#txtQuantity").val()) || 1;
+            if (currentStock > 0 && q > currentStock) {
+                e.preventDefault();
+                if (confirm("Số lượng bạn đặt (" + q + " " + currentUnit + ") vượt quá tồn kho khả dụng (" + currentStock + " " + currentUnit + "). Bạn có muốn chuyển sang ĐẶT HÀNG SỐ LƯỢNG LỚN cho công trình để Admin nhập bổ sung từ nhà máy?")) {
+                    $("#modalTxtQty").val(q);
+                    updateModalTotals();
+                    var myModal = new bootstrap.Modal(document.getElementById('bulkOrderModal'));
+                    myModal.show();
+                }
+                return false;
+            }
+        });
+
+        // Product Variant Switcher (Part 1)
+        $('.btn-variant').click(function () {
+            $('.btn-variant').removeClass('active btn-outline-warning').addClass('btn-outline-secondary');
+            $(this).addClass('active btn-outline-warning').removeClass('btn-outline-secondary');
+
+            var vId = $(this).data('variant-id');
+            var vName = $(this).data('variant-name');
+            var vPrice = parseFloat($(this).data('price')) || unitPrice;
+            var vStock = parseInt($(this).data('stock')) || 0;
+
+            $('#selectedVariantId').val(vId);
+            $('#selectedVariantName').val(vName);
+
+            unitPrice = vPrice;
+            currentStock = vStock;
+
+            $('#lblDisplayPrice').text(vPrice.toLocaleString('vi-VN') + " đ");
+            updateSubtotal();
+        });
+
+        // Unit Conversion Switcher (Part 5)
+        $('.btn-unit').click(function () {
+            $('.btn-unit').removeClass('active btn-outline-warning').addClass('btn-outline-secondary');
+            $(this).addClass('active btn-outline-warning').removeClass('btn-outline-secondary');
+
+            var selectedPrice = parseFloat($(this).data('price')) || unitPrice;
+            var selectedOrig = parseFloat($(this).data('origprice')) || selectedPrice;
+            var newUnit = $(this).data('unit') || currentUnit;
+            var convId = $(this).data('id');
+
+            unitPrice = selectedPrice;
+            currentUnit = newUnit;
+
+            // Update displayed labels
+            $('#lblDisplayPrice').text(selectedPrice.toLocaleString('vi-VN') + " đ");
+            $('#lblDisplayUnit').text("/ " + newUnit);
+            if ($('#lblDisplayOriginalPrice').length && selectedOrig > selectedPrice) {
+                $('#lblDisplayOriginalPrice').text(selectedOrig.toLocaleString('vi-VN') + " đ").show();
+            } else if ($('#lblDisplayOriginalPrice').length) {
+                $('#lblDisplayOriginalPrice').hide();
+            }
+
+            $('#badgeHeaderUnit').text("Đơn vị: " + newUnit);
+
+            // Update form inputs
+            $('#selectedConversionId').val(convId || "");
+            $('#selectedUnit').val(newUnit);
+
+            var newMin = getMinQtyForUnit(newUnit);
+            $('#txtQuantity').attr('min', newMin);
+            if (parseInt($('#txtQuantity').val()) < newMin) {
+                $('#txtQuantity').val(newMin);
+            }
+
+            updateSubtotal();
+            updateModalTotals();
+        });
+
+        // Modal Calculation Functions
+        function updateModalTotals() {
+            var q = parseInt($("#modalTxtQty").val()) || 1;
+            if (q < 1) q = 1;
+            var sub = q * unitPrice;
+            $("#modalSubtotal").text(sub.toLocaleString('vi-VN') + " đ");
+
+            var zone = $('input[name="DeliveryZone"]:checked').val() || "Nội thành";
+            var ship = 0;
+            if (zone === "Ngoại thành") {
+                ship = sub >= 15000000 ? 150000 : 350000;
+            } else {
+                ship = sub >= 10000000 ? 0 : 150000;
+            }
+            $("#modalShipping").text(ship > 0 ? (ship.toLocaleString('vi-VN') + " đ") : "Miễn phí cước");
+            var grand = sub + ship;
+            $("#modalGrandTotal").text(grand.toLocaleString('vi-VN') + " đ");
+
+            $("#modalUnitPrice").val(unitPrice);
+            $("#modalSelectedUnit").val(currentUnit);
+            $(".modalUnitText").text(currentUnit);
+            $("#modalLblUnit").text(currentUnit);
+            $("#modalLblPrice").text(unitPrice.toLocaleString('vi-VN') + " đ");
+            $("#modalConversionId").val($("#selectedConversionId").val());
+        }
+
+        $("#modalBtnMinus").click(function () {
+            var q = parseInt($("#modalTxtQty").val()) || 1;
+            if (q > 1) {
+                $("#modalTxtQty").val(q - 10 > 0 ? q - 10 : 1);
+                updateModalTotals();
+            }
+        });
+
+        $("#modalBtnPlus").click(function () {
+            var q = parseInt($("#modalTxtQty").val()) || 1;
+            $("#modalTxtQty").val(q + 10);
+            updateModalTotals();
+        });
+
+        $("#modalTxtQty").on("input change", updateModalTotals);
+        $('input[name="DeliveryZone"]').on("change", updateModalTotals);
+        $('#bulkOrderModal').on('show.bs.modal', function () {
+            var curQty = parseInt($("#txtQuantity").val()) || 100;
+            if (curQty <= currentStock) curQty = Math.max(100, currentStock + 50);
+            $("#modalTxtQty").val(curQty);
+
+            // Sync currently selected unit and price from page selection
+            var curUnit = $('#selectedUnit').val() || '@Model.DonViTinh';
+            var curConversionId = $('#selectedConversionId').val() || '';
+            var curPrice = unitPrice;
+
+            $('#modalSelectedUnit').val(curUnit);
+            $('#modalConversionId').val(curConversionId);
+            $('#modalUnitPrice').val(curPrice);
+            $('#modalLblUnit').text(curUnit);
+            $('.modalUnitText').text(curUnit);
+            $('#modalLblPrice').text(curPrice.toLocaleString('vi-VN') + " đ");
+
+            updateModalTotals();
+        });
+    });
+</script>
+}

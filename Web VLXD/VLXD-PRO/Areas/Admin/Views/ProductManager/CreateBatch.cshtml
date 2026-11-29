@@ -1,0 +1,243 @@
+﻿@model VLXD_PRO.Models.BatchProductCreateViewModel
+@{
+    ViewBag.Title = "Thêm nhiều sản phẩm vật liệu mới";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var categories = ViewBag.Categories as List<VLXD_PRO.Models.DanhMuc> ?? new List<VLXD_PRO.Models.DanhMuc>();
+    var specs = ViewBag.Specs as List<VLXD_PRO.Models.QuyCachKyThuat> ?? new List<VLXD_PRO.Models.QuyCachKyThuat>();
+    var units = ViewBag.Units as List<VLXD_PRO.Models.DonViTinh> ?? new List<VLXD_PRO.Models.DonViTinh>();
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-dark text-white p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="fa-solid fa-list-check text-warning me-2"></i>Thêm Nhanh Nhiều Vật Liệu Xây Dựng (Batch Entry)</h4>
+            <p class="text-white-50 mb-0 small">
+                Nhập đồng thời nhiều vật liệu cùng Loại, Biến thể, Quy cách kỹ thuật và Đơn vị tính chuẩn. Tồn kho và giá vốn mặc định = 0.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index", "CatalogManager")" class="btn btn-outline-warning btn-sm fw-bold">
+                <i class="fa-solid fa-tags me-1"></i> Trang Quản Lý Danh Mục Cốt Lõi
+            </a>
+            <a href="@Url.Action("Index", "ProductManager")" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <div class="card-body p-4 bg-light">
+        @using (Html.BeginForm("CreateBatch", "ProductManager", FormMethod.Post, new { id = "batchForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger p-2 small mb-3" })
+
+            <div class="alert alert-info border-0 shadow-sm py-2 px-3 small mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span>
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Mẹo: Dùng các nút <span class="badge bg-success">+</span> <span class="badge bg-primary">Sửa</span> <span class="badge bg-danger">Xóa</span> ngay cạnh <strong>Loại, Quy cách, ĐVT</strong> để cập nhật trực tiếp mà không rời trang. Nhập nhiều biến thể cách nhau bởi dấu <code>;</code> (ví dụ: <code>Màu trắng; Màu xám</code>).
+                </span>
+            </div>
+
+            <div id="batchContainer" class="d-flex flex-column gap-3 mb-4">
+                <!-- Initial Item Card #1 -->
+                <div class="card border shadow-sm batch-item-card" data-row-index="0">
+                    <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                        <span class="badge bg-dark row-num-badge">Vật liệu #1</span>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input batch-retail-chk" type="checkbox" name="Products[0].ChoPhepBanLe" value="true" id="chkBatchRetail_0" checked />
+                                <input type="hidden" name="Products[0].ChoPhepBanLe" value="false" />
+                                <label class="form-check-label small fw-semibold" for="chkBatchRetail_0">Cho phép bán lẻ</label>
+                            </div>
+                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 remove-row-btn" title="Xóa dòng vật liệu này">
+                                <i class="fa-solid fa-trash me-1"></i>Xóa
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <!-- Row 1: Material Name & Selling Price -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-8">
+                                <label class="form-label fw-bold small mb-1">Tên vật liệu xây dựng <span class="text-danger">*</span></label>
+                                <input type="text" name="Products[0].TenSanPham" class="form-control fw-semibold batch-name-input" placeholder="Ví dụ: Xi măng Hà Tiên PCB40, Gạch Granite Đồng Tâm..." required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small mb-1">Giá bán niêm yết (đ) <span class="text-danger">*</span></label>
+                                <input type="number" name="Products[0].GiaBan" class="form-control fw-bold text-danger batch-price-input" placeholder="Ví dụ: 95000" min="1000" step="500" required />
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Immediately below Name -> Category, Variant, Specification, Unit -->
+                        <div class="row g-2 bg-light p-2 rounded border">
+                            <div class="col-md-3 vlx-crud-group">
+                                <label class="form-label fw-bold extra-small d-flex justify-content-between align-items-center mb-1">
+                                    <span>Loại sản phẩm <span class="text-danger">*</span></span>
+                                    <span class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="add" title="Thêm loại mới"><i class="fa-solid fa-plus"></i></button>
+                                        <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="edit" title="Sửa loại đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="delete" title="Xóa loại đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                    </span>
+                                </label>
+                                <select name="Products[0].MaDanhMuc" class="form-select form-select-sm vlx-cat-select batch-cat-select" data-placeholder="-- Chọn Loại --" required>
+                                    <option value="">-- Chọn Loại --</option>
+                                    @foreach (var c in categories)
+                                    {
+                                        <option value="@c.MaDanhMuc">@c.TenDanhMuc</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold extra-small d-flex justify-content-between align-items-center mb-1">
+                                    <span>Biến thể (tùy chọn)</span>
+                                    <select class="form-select form-select-sm py-0 px-1 w-auto extra-small batch-variant-preset" title="Chọn nhanh mẫu biến thể">
+                                        <option value="">+ Mẫu</option>
+                                        <option value="Màu trắng; Màu xám">Màu trắng; xám</option>
+                                        <option value="Loại 1 (Chuẩn); Loại 2">Loại 1; Loại 2</option>
+                                        <option value="Cây 11.7m; Cuộn">Cây; Cuộn</option>
+                                        <option value="Bóng; Mờ">Bóng; Mờ</option>
+                                    </select>
+                                </label>
+                                <input type="text" name="Products[0].TenBienThe" class="form-control form-control-sm batch-variant-input" placeholder="VD: Màu trắng; Loại 60x60..." />
+                            </div>
+
+                            <div class="col-md-3 vlx-crud-group">
+                                <label class="form-label fw-bold extra-small d-flex justify-content-between align-items-center mb-1">
+                                    <span>Quy cách kỹ thuật</span>
+                                    <span class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="add" title="Thêm quy cách mới"><i class="fa-solid fa-plus"></i></button>
+                                        <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="edit" title="Sửa quy cách đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="delete" title="Xóa quy cách đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                    </span>
+                                </label>
+                                <select name="Products[0].MaQuyCach" class="form-select form-select-sm vlx-spec-select batch-spec-select" data-name-target=".batch-spec-name" data-placeholder="-- Chọn Quy cách --">
+                                    <option value="">-- Chọn Quy cách --</option>
+                                    @foreach (var s in specs)
+                                    {
+                                        <option value="@s.MaQuyCach" data-id="@s.MaQuyCach" data-cat="@(s.MaDanhMuc ?? 0)" data-name="@s.TenQuyCach">@s.TenQuyCach</option>
+                                    }
+                                </select>
+                                <input type="hidden" name="Products[0].QuyCach" class="batch-spec-name" value="" />
+                            </div>
+
+                            <div class="col-md-3 vlx-crud-group">
+                                <label class="form-label fw-bold extra-small d-flex justify-content-between align-items-center mb-1">
+                                    <span>Đơn vị tính <span class="text-danger">*</span></span>
+                                    <span class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="add" title="Thêm ĐVT mới"><i class="fa-solid fa-plus"></i></button>
+                                        <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="edit" title="Sửa ĐVT đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="delete" title="Xóa ĐVT đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                    </span>
+                                </label>
+                                <select name="Products[0].DonViTinh" class="form-select form-select-sm fw-bold text-primary vlx-unit-select batch-unit-select" data-placeholder="-- Chọn ĐVT --" required>
+                                    <option value="">-- Chọn ĐVT --</option>
+                                    @foreach (var u in units)
+                                    {
+                                        <option value="@u.TenDonVi" data-id="@u.MaDonVi">@u.TenDonVi</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top bg-white p-3 rounded shadow-sm">
+                <button type="button" id="addRowBtn" class="btn btn-outline-success fw-bold">
+                    <i class="fa-solid fa-plus me-1"></i> Thêm dòng vật liệu mới
+                </button>
+                <button type="submit" class="btn btn-warning btn-lg fw-bold px-4 shadow-sm text-dark">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Tất Cả Vật Liệu
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@Html.Partial("_QuickCatalogModals")
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.VlxCatalogCrud) {
+            window.VlxCatalogCrud.init(@Html.Raw(ViewBag.CatalogJson ?? "{}"));
+        }
+
+        const batchContainer = document.getElementById('batchContainer');
+        const addRowBtn = document.getElementById('addRowBtn');
+
+        function reindexBatchCards() {
+            const cards = batchContainer.querySelectorAll('.batch-item-card');
+            cards.forEach(function (card, idx) {
+                card.setAttribute('data-row-index', idx);
+                card.querySelector('.row-num-badge').textContent = 'Vật liệu #' + (idx + 1);
+
+                card.querySelector('.batch-name-input').setAttribute('name', 'Products[' + idx + '].TenSanPham');
+                card.querySelector('.batch-price-input').setAttribute('name', 'Products[' + idx + '].GiaBan');
+                card.querySelector('.batch-cat-select').setAttribute('name', 'Products[' + idx + '].MaDanhMuc');
+                card.querySelector('.batch-variant-input').setAttribute('name', 'Products[' + idx + '].TenBienThe');
+                card.querySelector('.batch-spec-select').setAttribute('name', 'Products[' + idx + '].MaQuyCach');
+                card.querySelector('.batch-spec-name').setAttribute('name', 'Products[' + idx + '].QuyCach');
+                card.querySelector('.batch-unit-select').setAttribute('name', 'Products[' + idx + '].DonViTinh');
+
+                const chk = card.querySelector('.batch-retail-chk');
+                const hiddenChk = chk ? chk.parentElement.querySelector('input[type="hidden"]') : null;
+                const lbl = chk ? chk.parentElement.querySelector('label') : null;
+                if (chk) {
+                    chk.id = 'chkBatchRetail_' + idx;
+                    chk.setAttribute('name', 'Products[' + idx + '].ChoPhepBanLe');
+                }
+                if (hiddenChk) hiddenChk.setAttribute('name', 'Products[' + idx + '].ChoPhepBanLe');
+                if (lbl) lbl.setAttribute('for', 'chkBatchRetail_' + idx);
+            });
+        }
+
+        addRowBtn.addEventListener('click', function () {
+            const firstCard = batchContainer.querySelector('.batch-item-card');
+            const clone = firstCard.cloneNode(true);
+
+            clone.querySelector('.batch-name-input').value = '';
+            clone.querySelector('.batch-price-input').value = '';
+            clone.querySelector('.batch-cat-select').value = '';
+            clone.querySelector('.batch-variant-input').value = '';
+            clone.querySelector('.batch-variant-preset').value = '';
+            clone.querySelector('.batch-spec-select').value = '';
+            clone.querySelector('.batch-spec-name').value = '';
+            clone.querySelector('.batch-unit-select').value = '';
+            const chk = clone.querySelector('.batch-retail-chk');
+            if (chk) chk.checked = true;
+
+            batchContainer.appendChild(clone);
+            reindexBatchCards();
+
+            if (window.VlxCatalogCrud) {
+                window.VlxCatalogCrud.refreshAll();
+            }
+        });
+
+        batchContainer.addEventListener('click', function (e) {
+            const rmBtn = e.target.closest('.remove-row-btn');
+            if (rmBtn) {
+                const cards = batchContainer.querySelectorAll('.batch-item-card');
+                if (cards.length > 1) {
+                    rmBtn.closest('.batch-item-card').remove();
+                    reindexBatchCards();
+                } else {
+                    alert('Phải giữ ít nhất 1 dòng vật liệu!');
+                }
+            }
+        });
+
+        batchContainer.addEventListener('change', function (e) {
+            if (e.target.classList.contains('batch-variant-preset') && e.target.value) {
+                const card = e.target.closest('.batch-item-card');
+                const input = card ? card.querySelector('.batch-variant-input') : null;
+                if (input) {
+                    input.value = e.target.value;
+                }
+                e.target.value = '';
+            }
+        });
+    });
+</script>
+}

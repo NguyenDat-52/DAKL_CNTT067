@@ -1,0 +1,78 @@
+﻿@{
+    string activeFilter = (ViewBag.TimeFilter as string ?? "all").ToLowerInvariant();
+    string filterTitle = ViewBag.FilterTitle as string ?? "Tất cả thời gian";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold text-secondary small me-1">
+            <i class="fa-solid fa-clock me-1 text-primary"></i>Lọc nhanh thời gian:
+        </span>
+        <div class="btn-group flex-wrap shadow-sm" role="group" aria-label="Bộ lọc mốc thời gian">
+            <button type="button"
+                    class="btn btn-sm @(activeFilter == "all" ? "btn-dark fw-bold active" : "btn-outline-secondary")"
+                    onclick="vlxdApplyTimePreset(this, 'all')">
+                <i class="fa-solid fa-layer-group me-1"></i>Tất cả
+            </button>
+            <button type="button"
+                    class="btn btn-sm @(activeFilter == "today" ? "btn-primary fw-bold text-white active" : "btn-outline-primary")"
+                    onclick="vlxdApplyTimePreset(this, 'today')">
+                <i class="fa-solid fa-calendar-day me-1"></i>Hôm nay
+            </button>
+            <button type="button"
+                    class="btn btn-sm @(activeFilter == "yesterday" ? "btn-primary fw-bold text-white active" : "btn-outline-primary")"
+                    onclick="vlxdApplyTimePreset(this, 'yesterday')">
+                <i class="fa-solid fa-clock-rotate-left me-1"></i>Hôm qua
+            </button>
+            <button type="button"
+                    class="btn btn-sm @(activeFilter == "thisweek" ? "btn-primary fw-bold text-white active" : "btn-outline-primary")"
+                    onclick="vlxdApplyTimePreset(this, 'thisweek')">
+                <i class="fa-solid fa-calendar-week me-1"></i>Tuần này
+            </button>
+            <button type="button"
+                    class="btn btn-sm @(activeFilter == "thismonth" ? "btn-primary fw-bold text-white active" : "btn-outline-primary")"
+                    onclick="vlxdApplyTimePreset(this, 'thismonth')">
+                <i class="fa-solid fa-calendar-days me-1"></i>Tháng này
+            </button>
+        </div>
+    </div>
+    <div>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill small fw-bold">
+            <i class="fa-solid fa-filter me-1"></i>Đang xem: @filterTitle
+        </span>
+    </div>
+</div>
+
+<script>
+    window.vlxdApplyTimePreset = window.vlxdApplyTimePreset || function (btn, preset) {
+        var container = btn.closest('.card-body') || document;
+        var form = container.querySelector('form');
+        if (!form) return;
+        var input = form.querySelector('input[name="timeFilter"]');
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'timeFilter';
+            form.appendChild(input);
+        }
+        input.value = preset;
+        if (preset !== 'custom') {
+            var fDate = form.querySelector('input[name="fromDate"]');
+            var tDate = form.querySelector('input[name="toDate"]');
+            if (fDate) fDate.value = '';
+            if (tDate) tDate.value = '';
+        }
+        form.submit();
+    };
+    if (!window._vlxdTimeDateHooked) {
+        window._vlxdTimeDateHooked = true;
+        document.addEventListener('change', function (e) {
+            if (e.target && (e.target.name === 'fromDate' || e.target.name === 'toDate')) {
+                var form = e.target.closest('form');
+                if (!form) return;
+                var tf = form.querySelector('input[name="timeFilter"]');
+                if (tf) tf.value = 'custom';
+            }
+        });
+    }
+</script>

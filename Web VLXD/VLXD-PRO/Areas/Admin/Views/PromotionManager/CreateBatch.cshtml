@@ -1,0 +1,538 @@
+﻿@model List<VLXD_PRO.Models.BatchPromotionRowViewModel>
+@{
+    ViewBag.Title = "Nhập Danh Sách Khuyến Mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var sanPhams = ViewBag.SanPhams as List<VLXD_PRO.Models.SanPham> ?? new List<VLXD_PRO.Models.SanPham>();
+    var danhMucs = ViewBag.DanhMucs as List<VLXD_PRO.Models.DanhMuc> ?? new List<VLXD_PRO.Models.DanhMuc>();
+    var campaigns = ViewBag.Campaigns as List<VLXD_PRO.Models.ChienDichKhuyenMai> ?? new List<VLXD_PRO.Models.ChienDichKhuyenMai>();
+    int? defaultCampaignId = ViewBag.DefaultCampaignId as int?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">
+            <i class="fa-solid fa-list-check text-warning me-2"></i>Nhập Danh Sách Chương Trình Khuyến Mãi
+        </h3>
+        <p class="text-muted mb-0 small">Thiết lập cấu hình nhiều chương trình khuyến mãi cùng lúc với ràng buộc độc lập chặt chẽ.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("Create", "PromotionManager")" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-plus me-1"></i> Tạo đơn lẻ
+        </a>
+        <a href="@Url.Action("Index", "PromotionManager")" class="btn btn-outline-dark">
+            <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+        </a>
+    </div>
+</div>
+
+<!-- Golden Rule Info Alert -->
+<div class="alert alert-warning border-0 shadow-sm rounded-3 mb-4">
+    <div class="d-flex">
+        <div class="fs-3 text-warning me-3">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+            <h6 class="fw-bold text-dark mb-1">QUY TẮC RÀNG BUỘC ĐỘC LẬP (KHÔNG CHỒNG CHÉO)</h6>
+            <div class="small text-muted">
+                Mỗi sản phẩm chỉ được áp dụng tối đa:
+                <span class="badge bg-primary text-white me-1">1 KM Đơn lẻ (Group A - Giảm giá thông thường)</span>
+                và 
+                <span class="badge bg-success text-white me-1">1 KM Mua nhiều (Group B - Số lượng / Định mức)</span>
+                trong cùng khoảng thời gian có hiệu lực. Hệ thống sẽ tự động kiểm tra và ngăn chặn mọi xung đột trùng nhóm.
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-exclamation me-2"></i>Có lỗi khi kiểm tra dữ liệu:</h6>
+        <div class="small">
+            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@using (Html.BeginForm("CreateBatch", "PromotionManager", FormMethod.Post, new { id = "batchPromoForm" }))
+{
+    @Html.AntiForgeryToken()
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="fw-bold mb-0">
+                <i class="fa-solid fa-table-list text-warning me-2"></i>Bảng Cấu Hình Danh Sách Khuyến Mãi
+            </h6>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="globalBatchCampaign" class="form-select form-select-sm" style="max-width: 260px;">
+                    <option value="">-- Áp dụng Chiến dịch cho tất cả --</option>
+                    @foreach (var c in campaigns)
+                    {
+                        <option value="@c.MaChienDich" data-start="@c.NgayBatDau.ToString("yyyy-MM-dd")" data-end="@c.NgayKetThuc.ToString("yyyy-MM-dd")" @(defaultCampaignId == c.MaChienDich ? "selected" : "")>
+                            #CD@(c.MaChienDich) - @c.TenChienDich
+                        </option>
+                    }
+                </select>
+                <button type="button" class="btn btn-outline-light btn-sm" id="btnApplyGlobalCampaign">Áp dụng hàng loạt</button>
+                <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" id="btnAddRow">
+                    <i class="fa-solid fa-plus me-1"></i>Thêm dòng chương trình
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0" id="batchPromoTable">
+                <thead class="table-light small fw-bold text-uppercase text-secondary">
+                    <tr>
+                        <th class="text-center" style="width: 45px;">STT</th>
+                        <th style="min-width: 200px;">Chiến dịch (Cha) &amp; Danh mục</th>
+                        <th style="min-width: 200px;">Tên chương trình (*)</th>
+                        <th style="min-width: 165px;">Loại khuyến mãi</th>
+                        <th style="min-width: 120px;">Định mức</th>
+                        <th style="min-width: 160px;">Mức giảm (% hoặc Tiền)</th>
+                        <th style="min-width: 200px;">Thời gian áp dụng</th>
+                        <th style="min-width: 165px;">Sản phẩm áp dụng (*)</th>
+                        <th class="text-center" style="width: 55px;">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody id="batchPromoTbody">
+                    @for (int i = 0; i < (Model != null && Model.Any() ? Model.Count : 1); i++)
+                    {
+                        var row = Model != null && Model.Count > i ? Model[i] : new VLXD_PRO.Models.BatchPromotionRowViewModel();
+                        var selectedIds = row.SelectedProductIds ?? new List<int>();
+
+                        <tr class="promo-row" data-row-index="@i">
+                            <td class="text-center fw-bold row-stt">@(i + 1)</td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <select name="items[@i].MaChienDich" class="form-select form-select-sm sel-campaign" title="Chiến dịch cha">
+                                        <option value="">-- Độc lập --</option>
+                                        @foreach (var c in campaigns)
+                                        {
+                                            <option value="@c.MaChienDich" data-start="@c.NgayBatDau.ToString("yyyy-MM-dd")" data-end="@c.NgayKetThuc.ToString("yyyy-MM-dd")" @(row.MaChienDich == c.MaChienDich ? "selected" : "")>
+                                                #CD@(c.MaChienDich) - @c.TenChienDich
+                                            </option>
+                                        }
+                                    </select>
+                                    <select name="items[@i].MaDanhMucApDung" class="form-select form-select-sm sel-category" title="Áp dụng toàn bộ danh mục">
+                                        <option value="">-- Chọn SP thủ công --</option>
+                                        @foreach (var dm in danhMucs)
+                                        {
+                                            <option value="@dm.MaDanhMuc" @(row.MaDanhMucApDung == dm.MaDanhMuc ? "selected" : "")>DM: @dm.TenDanhMuc</option>
+                                        }
+                                    </select>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="text" name="items[@i].TenKhuyenMai" value="@row.TenKhuyenMai" class="form-control form-control-sm fw-bold" placeholder="Ví dụ: Giảm 10% Xi măng cuối tuần" required />
+                            </td>
+                            <td>
+                                <select name="items[@i].LoaiKhuyenMai" class="form-select form-select-sm sel-promo-type">
+                                    <option value="Giảm giá thông thường" @(row.LoaiKhuyenMai == "Giảm giá thông thường" ? "selected" : "")>Giảm thông thường (Group A)</option>
+                                    <option value="Mua theo số lượng" @(row.LoaiKhuyenMai == "Mua theo số lượng" ? "selected" : "")>Mua theo số lượng (Group B)</option>
+                                    <option value="Định mức tổng tiền" @(row.LoaiKhuyenMai == "Định mức tổng tiền" ? "selected" : "")>Định mức tổng tiền (Group B)</option>
+                                </select>
+                            </td>
+                            <td>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" name="items[@i].SoLuongToiThieu" value="@(row.SoLuongToiThieu <= 0 ? 1 : row.SoLuongToiThieu)" class="form-control inp-min-qty" min="1" step="1" required />
+                                    <span class="input-group-text small lbl-min-unit">SP</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text" style="width: 32px;"><i class="fa-solid fa-percent text-danger"></i></span>
+                                        <input type="number" name="items[@i].PhanTramGiam" value="@row.PhanTramGiam" class="form-control inp-percent" placeholder="%" min="0" max="100" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text" style="width: 32px;"><i class="fa-solid fa-money-bill-wave text-success"></i></span>
+                                        <input type="number" name="items[@i].SoTienGiam" value="@row.SoTienGiam.ToString("0")" class="form-control inp-amount" placeholder="Tiền (đ)" min="0" step="1000" />
+                                        <span class="input-group-text">đ</span>
+                                    </div>
+                                    <small class="text-muted extra-small fst-italic">Nhập % hoặc Tiền</small>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text extra-small" style="font-size: 0.72rem;">Từ</span>
+                                        <input type="date" name="items[@i].TuNgay" value="@(row.TuNgay.ToString("yyyy-MM-dd"))" class="form-control inp-tu-ngay" required />
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text extra-small" style="font-size: 0.72rem;">Đến</span>
+                                        <input type="date" name="items[@i].DenNgay" value="@(row.DenNgay.ToString("yyyy-MM-dd"))" class="form-control inp-den-ngay" required />
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-open-prod-modal w-100" data-row-idx="@i">
+                                        <i class="fa-solid fa-boxes-stacked me-1"></i> Chọn SP (<span class="selected-prod-count">@selectedIds.Count</span>)
+                                    </button>
+                                    <div class="selected-prod-badges extra-small text-muted text-truncate" style="max-width: 170px;">
+                                        @if (selectedIds.Any())
+                                        {
+                                            var firstProds = sanPhams.Where(s => selectedIds.Contains(s.MaSanPham)).Select(s => s.TenSanPham).Take(2).ToList();
+                                            <span>@string.Join(", ", firstProds) @(selectedIds.Count > 2 ? $" (+{selectedIds.Count - 2})" : "")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger">Chưa chọn SP nào</span>
+                                        }
+                                    </div>
+                                    <!-- Hidden product inputs -->
+                                    <div class="hidden-prod-inputs" data-row-idx="@i">
+                                        @foreach (var pId in selectedIds)
+                                        {
+                                            <input type="hidden" name="items[@i].SelectedProductIds" value="@pId" class="inp-prod-id" />
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 btn-remove-row" title="Xóa dòng này">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-light py-3 d-flex justify-content-between align-items-center">
+            <button type="button" class="btn btn-outline-primary fw-bold btn-sm" id="btnAddRowFooter">
+                <i class="fa-solid fa-plus me-1"></i> Thêm chương trình khác
+            </button>
+            <div class="d-flex gap-2">
+                <a href="@Url.Action("Index", "PromotionManager")" class="btn btn-secondary">Hủy bỏ</a>
+                <button type="submit" class="btn btn-success fw-bold px-4 shadow-sm">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Toàn Bộ Danh Sách
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Modal Chọn Sản Phẩm Áp Dụng Cho Từng Dòng -->
+<div class="modal fade" id="productPickerModal" tabindex="-1" aria-labelledby="productPickerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title fw-bold" id="productPickerModalLabel">
+                    <i class="fa-solid fa-boxes-stacked text-warning me-2"></i>Chọn Sản Phẩm Áp Dụng Cho Dòng #<span id="modalRowDisplayIdx">1</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" id="modalSearchProduct" class="form-control" placeholder="Tìm tên sản phẩm, danh mục..." />
+                        </div>
+                    </div>
+                    <div class="col-md-5 d-flex gap-2 justify-content-end">
+                        <button type="button" class="btn btn-outline-primary btn-sm fw-bold" id="btnModalSelectAll">
+                            <i class="fa-solid fa-check-double me-1"></i>Chọn tất cả
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnModalDeselectAll">
+                            <i class="fa-solid fa-xmark me-1"></i>Bỏ chọn
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border rounded p-2" style="max-height: 380px; overflow-y: auto;">
+                    <div class="row g-2" id="modalProductListContainer">
+                        @foreach (var sp in sanPhams)
+                        {
+                            <div class="col-md-6 modal-prod-item" data-search="@sp.TenSanPham.ToLower() @(sp.DanhMuc != null ? sp.DanhMuc.TenDanhMuc.ToLower() : "")">
+                                <div class="form-check p-2 border rounded bg-white h-100 d-flex align-items-center">
+                                    <input class="form-check-input modal-chk-prod me-2" type="checkbox" value="@sp.MaSanPham" id="modalProd_@(sp.MaSanPham)" data-name="@sp.TenSanPham" />
+                                    <label class="form-check-label small w-100 cursor-pointer" for="modalProd_@(sp.MaSanPham)">
+                                        <div class="fw-bold text-dark text-truncate">@sp.TenSanPham</div>
+                                        <div class="text-muted extra-small">
+                                            <span>@(sp.DanhMuc?.TenDanhMuc ?? "-")</span> | 
+                                            <span class="text-primary fw-bold">@sp.DonViTinh</span> | 
+                                            <span>Tồn: @sp.SoLuongTon</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <span class="small text-muted me-auto">Đã chọn: <strong id="modalSelectedCount" class="text-primary">0</strong> sản phẩm</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary btn-sm fw-bold px-3" id="btnApplyModalProducts">
+                    <i class="fa-solid fa-check me-1"></i> Áp dụng vào dòng
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+    $(function () {
+        var activeRowIdx = 0;
+        var pickerModal = new bootstrap.Modal(document.getElementById('productPickerModal'));
+
+        // 1. Ràng buộc tương hỗ: % vs Tiền mặt
+        $(document).on('input', '.inp-percent', function () {
+            var val = parseFloat($(this).val()) || 0;
+            if (val > 0) {
+                $(this).closest('tr').find('.inp-amount').val(0);
+            }
+        });
+
+        $(document).on('input', '.inp-amount', function () {
+            var val = parseFloat($(this).val()) || 0;
+            if (val > 0) {
+                $(this).closest('tr').find('.inp-percent').val(0);
+            }
+        });
+
+        // 2. Chuyển loại khuyến mãi -> cập nhật nhãn định mức
+        $(document).on('change', '.sel-promo-type', function () {
+            var row = $(this).closest('tr');
+            var type = $(this).val();
+            var unitLbl = row.find('.lbl-min-unit');
+            var minInp = row.find('.inp-min-qty');
+
+            if (type === 'Mua theo số lượng') {
+                unitLbl.text('SP');
+                if (parseFloat(minInp.val()) < 1) minInp.val(2);
+            } else if (type === 'Định mức tổng tiền') {
+                unitLbl.text('đ');
+                if (parseFloat(minInp.val()) < 1000) minInp.val(1000000);
+            } else {
+                unitLbl.text('SP');
+                minInp.val(1);
+            }
+        });
+
+        // 2b. Tự đồng bộ khung ngày khi đổi Chiến dịch cha trên dòng hoặc áp dụng hàng loạt
+        $(document).on('change', '.sel-campaign', function () {
+            var opt = $(this).find('option:selected');
+            var start = opt.attr('data-start');
+            var end = opt.attr('data-end');
+            var row = $(this).closest('tr');
+            if (start) row.find('.inp-tu-ngay').val(start);
+            if (end) row.find('.inp-den-ngay').val(end);
+        });
+
+        $('#btnApplyGlobalCampaign').on('click', function () {
+            var globalSel = $('#globalBatchCampaign');
+            var cid = globalSel.val();
+            var opt = globalSel.find('option:selected');
+            var start = opt.attr('data-start');
+            var end = opt.attr('data-end');
+            $('#batchPromoTbody tr.promo-row').each(function () {
+                $(this).find('.sel-campaign').val(cid);
+                if (start) $(this).find('.inp-tu-ngay').val(start);
+                if (end) $(this).find('.inp-den-ngay').val(end);
+            });
+        });
+
+        // 3. Thêm dòng mới
+        function addRow() {
+            var tbody = $('#batchPromoTbody');
+            var nextIdx = tbody.find('tr.promo-row').length;
+            var campOptionsHtml = tbody.find('tr.promo-row:first .sel-campaign').html() || '<option value="">-- Độc lập --</option>';
+            var catOptionsHtml = tbody.find('tr.promo-row:first .sel-category').html() || '<option value="">-- Chọn SP thủ công --</option>';
+
+            // Template row HTML
+            var rowHtml = '<tr class="promo-row" data-row-index="' + nextIdx + '">' +
+                '<td class="text-center fw-bold row-stt">' + (nextIdx + 1) + '</td>' +
+                '<td>' +
+                    '<div class="d-flex flex-column gap-1">' +
+                        '<select name="items[' + nextIdx + '].MaChienDich" class="form-select form-select-sm sel-campaign">' + campOptionsHtml + '</select>' +
+                        '<select name="items[' + nextIdx + '].MaDanhMucApDung" class="form-select form-select-sm sel-category">' + catOptionsHtml + '</select>' +
+                    '</div>' +
+                '</td>' +
+                '<td><input type="text" name="items[' + nextIdx + '].TenKhuyenMai" class="form-control form-control-sm fw-bold" placeholder="Tên chương trình..." required /></td>' +
+                '<td>' +
+                    '<select name="items[' + nextIdx + '].LoaiKhuyenMai" class="form-select form-select-sm sel-promo-type">' +
+                        '<option value="Giảm giá thông thường" selected>Giảm thông thường (Group A)</option>' +
+                        '<option value="Mua theo số lượng">Mua theo số lượng (Group B)</option>' +
+                        '<option value="Định mức tổng tiền">Định mức tổng tiền (Group B)</option>' +
+                    '</select>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="input-group input-group-sm">' +
+                        '<input type="number" name="items[' + nextIdx + '].SoLuongToiThieu" value="1" class="form-control inp-min-qty" min="1" step="1" required />' +
+                        '<span class="input-group-text small lbl-min-unit">SP</span>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="d-flex flex-column gap-1">' +
+                        '<div class="input-group input-group-sm">' +
+                            '<span class="input-group-text" style="width: 32px;"><i class="fa-solid fa-percent text-danger"></i></span>' +
+                            '<input type="number" name="items[' + nextIdx + '].PhanTramGiam" value="10" class="form-control inp-percent" placeholder="%" min="0" max="100" />' +
+                            '<span class="input-group-text">%</span>' +
+                        '</div>' +
+                        '<div class="input-group input-group-sm">' +
+                            '<span class="input-group-text" style="width: 32px;"><i class="fa-solid fa-money-bill-wave text-success"></i></span>' +
+                            '<input type="number" name="items[' + nextIdx + '].SoTienGiam" value="0" class="form-control inp-amount" placeholder="Tiền (đ)" min="0" step="1000" />' +
+                            '<span class="input-group-text">đ</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="d-flex flex-column gap-1">' +
+                        '<div class="input-group input-group-sm">' +
+                            '<span class="input-group-text extra-small" style="font-size: 0.72rem;">Từ</span>' +
+                            '<input type="date" name="items[' + nextIdx + '].TuNgay" value="@(DateTime.Today.ToString("yyyy-MM-dd"))" class="form-control inp-tu-ngay" required />' +
+                        '</div>' +
+                        '<div class="input-group input-group-sm">' +
+                            '<span class="input-group-text extra-small" style="font-size: 0.72rem;">Đến</span>' +
+                            '<input type="date" name="items[' + nextIdx + '].DenNgay" value="@(DateTime.Today.AddDays(30).ToString("yyyy-MM-dd"))" class="form-control inp-den-ngay" required />' +
+                        '</div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' +
+                    '<div class="d-flex flex-column gap-1">' +
+                        '<button type="button" class="btn btn-outline-primary btn-sm btn-open-prod-modal w-100" data-row-idx="' + nextIdx + '">' +
+                            '<i class="fa-solid fa-boxes-stacked me-1"></i> Chọn SP (<span class="selected-prod-count">0</span>)' +
+                        '</button>' +
+                        '<div class="selected-prod-badges extra-small text-muted text-truncate" style="max-width: 170px;">' +
+                            '<span class="text-danger">Chưa chọn SP nào</span>' +
+                        '</div>' +
+                        '<div class="hidden-prod-inputs" data-row-idx="' + nextIdx + '"></div>' +
+                    '</div>' +
+                '</td>' +
+                '<td class="text-center">' +
+                    '<button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 btn-remove-row" title="Xóa dòng này">' +
+                        '<i class="fa-solid fa-trash-can"></i>' +
+                    '</button>' +
+                '</td>' +
+            '</tr>';
+
+            var $newRow = $(rowHtml);
+            var globalSel = $('#globalBatchCampaign');
+            if (globalSel.length && globalSel.val()) {
+                var gOpt = globalSel.find('option:selected');
+                $newRow.find('.sel-campaign').val(globalSel.val());
+                if (gOpt.attr('data-start')) $newRow.find('.inp-tu-ngay').val(gOpt.attr('data-start'));
+                if (gOpt.attr('data-end')) $newRow.find('.inp-den-ngay').val(gOpt.attr('data-end'));
+            }
+            $newRow.find('.sel-category').val('');
+            tbody.append($newRow);
+            reindexRows();
+        }
+
+        $('#btnAddRow, #btnAddRowFooter').on('click', addRow);
+
+        // 4. Xóa dòng
+        $(document).on('click', '.btn-remove-row', function () {
+            if ($('#batchPromoTbody tr.promo-row').length <= 1) {
+                alert('Phải giữ lại ít nhất 1 dòng chương trình khuyến mãi.');
+                return;
+            }
+            $(this).closest('tr').remove();
+            reindexRows();
+        });
+
+        // 5. Đánh số lại chỉ số rows để ASP.NET Model Binder nhận mảng chuẩn xác
+        function reindexRows() {
+            $('#batchPromoTbody tr.promo-row').each(function (idx) {
+                $(this).attr('data-row-index', idx);
+                $(this).find('.row-stt').text(idx + 1);
+                $(this).find('input, select').each(function () {
+                    var name = $(this).attr('name');
+                    if (name && name.startsWith('items[')) {
+                        $(this).attr('name', name.replace(/items\[\d+\]/, 'items[' + idx + ']'));
+                    }
+                });
+                $(this).find('.btn-open-prod-modal').attr('data-row-idx', idx);
+                $(this).find('.hidden-prod-inputs').attr('data-row-idx', idx);
+            });
+        }
+
+        // 6. Mở modal chọn sản phẩm
+        $(document).on('click', '.btn-open-prod-modal', function () {
+            activeRowIdx = parseInt($(this).attr('data-row-idx')) || 0;
+            $('#modalRowDisplayIdx').text(activeRowIdx + 1);
+
+            // Đọc các product IDs đã chọn của dòng hiện tại
+            var hiddenDiv = $('.hidden-prod-inputs[data-row-idx="' + activeRowIdx + '"]');
+            var selectedIds = [];
+            hiddenDiv.find('.inp-prod-id').each(function () {
+                selectedIds.push(parseInt($(this).val()));
+            });
+
+            // Set checkboxes trong modal
+            $('.modal-chk-prod').each(function () {
+                var pid = parseInt($(this).val());
+                $(this).prop('checked', selectedIds.includes(pid));
+            });
+
+            updateModalCount();
+            $('#modalSearchProduct').val('');
+            $('.modal-prod-item').show();
+            pickerModal.show();
+        });
+
+        // 7. Tìm kiếm nhanh trong modal
+        $('#modalSearchProduct').on('input', function () {
+            var q = $(this).val().toLowerCase().trim();
+            $('.modal-prod-item').each(function () {
+                var search = $(this).data('search') || '';
+                $(this).toggle(search.includes(q));
+            });
+        });
+
+        // 8. Chọn tất cả / Bỏ chọn trong modal
+        $('#btnModalSelectAll').on('click', function () {
+            $('.modal-prod-item:visible .modal-chk-prod').prop('checked', true);
+            updateModalCount();
+        });
+
+        $('#btnModalDeselectAll').on('click', function () {
+            $('.modal-prod-item:visible .modal-chk-prod').prop('checked', false);
+            updateModalCount();
+        });
+
+        $(document).on('change', '.modal-chk-prod', updateModalCount);
+
+        function updateModalCount() {
+            var c = $('.modal-chk-prod:checked').length;
+            $('#modalSelectedCount').text(c);
+        }
+
+        // 9. Áp dụng sản phẩm đã chọn từ modal vào dòng
+        $('#btnApplyModalProducts').on('click', function () {
+            var row = $('tr.promo-row[data-row-index="' + activeRowIdx + '"]');
+            var hiddenDiv = $('.hidden-prod-inputs[data-row-idx="' + activeRowIdx + '"]');
+            hiddenDiv.empty();
+
+            var names = [];
+            var count = 0;
+
+            $('.modal-chk-prod:checked').each(function () {
+                var pId = $(this).val();
+                var pName = $(this).data('name');
+                hiddenDiv.append('<input type="hidden" name="items[' + activeRowIdx + '].SelectedProductIds" value="' + pId + '" class="inp-prod-id" />');
+                names.push(pName);
+                count++;
+            });
+
+            row.find('.selected-prod-count').text(count);
+            var badgeDiv = row.find('.selected-prod-badges');
+            if (count > 0) {
+                var label = names.slice(0, 2).join(', ');
+                if (count > 2) label += ' (+' + (count - 2) + ')';
+                badgeDiv.html('<span class="text-dark fw-bold">' + label + '</span>');
+            } else {
+                badgeDiv.html('<span class="text-danger">Chưa chọn SP nào</span>');
+            }
+
+            pickerModal.hide();
+        });
+    });
+</script>
+}

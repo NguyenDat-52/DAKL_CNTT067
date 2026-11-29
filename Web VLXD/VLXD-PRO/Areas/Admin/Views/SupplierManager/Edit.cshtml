@@ -1,0 +1,171 @@
+﻿@model VLXD_PRO.Areas.Admin.Controllers.SupplierEditViewModel
+@{
+    ViewBag.Title = "Chỉnh Sửa Nhà Cung Cấp #" + Model.NhaCungCap.MaNhaCungCap;
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+            </a>
+            <div>
+                <h4 class="fw-bold text-dark mb-0">Chỉnh Sửa Nhà Cung Cấp: @Model.NhaCungCap.TenNhaCungCap</h4>
+                <small class="text-muted">Mã NCC: #NCC@(Model.NhaCungCap.MaNhaCungCap.ToString("D3")) • Cập nhật hồ sơ và điều chỉnh danh mục vật tư cung cấp.</small>
+            </div>
+        </div>
+        <div>
+            <a href="@Url.Action("Create", "ImportManager", new { supplierId = Model.NhaCungCap.MaNhaCungCap })" class="btn btn-outline-success btn-sm fw-bold">
+                <i class="fa-solid fa-cart-flatbed me-1"></i> Lập Phiếu Nhập Hàng Với NCC Này
+            </a>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("Edit", "SupplierManager", FormMethod.Post, new { id = "formEditSupplier" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.NhaCungCap.MaNhaCungCap)
+        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+        <div class="row g-4">
+            <!-- Left Column: Supplier Basic Info -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm p-4 h-100">
+                    <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-building text-warning me-2"></i>Thông Tin Nhà Cung Cấp</h5>
+                    <hr class="mt-0 mb-3" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-dark">Tên công ty / Nhà cung cấp (*)</label>
+                        @Html.TextBoxFor(m => m.NhaCungCap.TenNhaCungCap, new { @class = "form-control", placeholder = "Ví dụ: Công Ty Cổ Phần Xi Măng Hà Tiên 1", required = "required" })
+                        @Html.ValidationMessageFor(m => m.NhaCungCap.TenNhaCungCap, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-dark">Số điện thoại (*)</label>
+                            @Html.TextBoxFor(m => m.NhaCungCap.SoDienThoai, new { @class = "form-control", placeholder = "028 3822 xxxx / 090xxx" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-dark">Email liên hệ</label>
+                            @Html.TextBoxFor(m => m.NhaCungCap.Email, new { @class = "form-control", type = "email", placeholder = "kinhdoanh@supplier.vn" })
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-dark">Địa chỉ nhà máy / Tổng kho bãi</label>
+                        @Html.TextAreaFor(m => m.NhaCungCap.DiaChi, new { @class = "form-control", rows = "3", placeholder = "Ví dụ: KCN Hiệp Phước, Nhà Bè, TP.HCM..." })
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-dark">Trạng thái hợp tác:</label>
+                        <div class="form-check form-switch">
+                            @Html.CheckBoxFor(m => m.NhaCungCap.TrangThai, new { @class = "form-check-input", id = "switchTrangThai" })
+                            <label class="form-check-label fw-bold text-dark small" for="switchTrangThai">Đang hoạt động / Cung ứng hàng bình thường</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning fw-bold w-100 py-2 shadow-sm">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Cập Nhật Nhà Cung Cấp
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Materials Supplied Selection -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"><i class="fa-solid fa-boxes-stacked text-warning me-2"></i>Vật Liệu Do Nhà Cung Cấp Cung Ứng</h5>
+                            <small class="text-muted">Cập nhật các vật tư xây dựng thuộc danh mục của nhà cung cấp này.</small>
+                        </div>
+                        <span class="badge bg-warning text-dark fs-6" id="selectedCountBadge">0 đã chọn</span>
+                    </div>
+                    <hr class="mt-0 mb-3" />
+
+                    <!-- Search products box -->
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" id="filterProductInput" class="form-control" placeholder="Gõ để lọc nhanh tên sản phẩm..." onkeyup="filterProducts()" />
+                        </div>
+                    </div>
+
+                    <div style="max-height: 520px; overflow-y: auto; padding-right: 5px;">
+                        @if (Model.Categories != null && Model.Categories.Any())
+                        {
+                            foreach (var cat in Model.Categories)
+                            {
+                                var prods = cat.SanPhams != null ? cat.SanPhams.Where(p => p.TrangThai).OrderBy(p => p.TenSanPham).ToList() : new List<VLXD_PRO.Models.SanPham>();
+                                if (!prods.Any()) { continue; }
+
+                                <div class="card mb-3 border category-card">
+                                    <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+                                        <div class="fw-bold text-dark small">
+                                            <i class="fa-solid fa-folder-open text-primary me-2"></i>@cat.TenDanhMuc (@prods.Count sản phẩm)
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none extra-small" onclick="toggleCategoryCheckboxes(@cat.MaDanhMuc, true)">Chọn tất cả</button>
+                                            <span class="text-muted extra-small">|</span>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none extra-small text-danger" onclick="toggleCategoryCheckboxes(@cat.MaDanhMuc, false)">Bỏ chọn</button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body p-2">
+                                        <div class="row g-2">
+                                            @foreach (var prod in prods)
+                                            {
+                                                bool isChecked = Model.SelectedProductIds != null && Model.SelectedProductIds.Contains(prod.MaSanPham);
+                                                <div class="col-md-6 product-checkbox-col" data-name="@prod.TenSanPham.ToLower()">
+                                                    <div class="form-check p-2 rounded border bg-white h-100">
+                                                        <input class="form-check-input ms-0 me-2 cat-check-@cat.MaDanhMuc product-check" type="checkbox" name="selectedProductIds" value="@prod.MaSanPham" id="chk_@prod.MaSanPham" @(isChecked ? "checked" : "") onchange="updateSelectedCount()" />
+                                                        <label class="form-check-label small fw-bold text-dark w-100" for="chk_@prod.MaSanPham" style="cursor: pointer;">
+                                                            @prod.TenSanPham
+                                                            <div class="text-muted extra-small font-normal">ĐVT: @prod.DonViTinh • Tồn: @prod.SoLuongTon</div>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function updateSelectedCount() {
+        var count = document.querySelectorAll('.product-check:checked').length;
+        document.getElementById('selectedCountBadge').innerText = count + ' đã chọn';
+    }
+
+    function toggleCategoryCheckboxes(catId, check) {
+        var boxes = document.querySelectorAll('.cat-check-' + catId);
+        boxes.forEach(function (b) {
+            b.checked = check;
+        });
+        updateSelectedCount();
+    }
+
+    function filterProducts() {
+        var kw = document.getElementById('filterProductInput').value.toLowerCase().trim();
+        var cols = document.querySelectorAll('.product-checkbox-col');
+        cols.forEach(function (c) {
+            var name = c.getAttribute('data-name');
+            if (!kw || name.indexOf(kw) > -1) {
+                c.style.display = 'block';
+            } else {
+                c.style.display = 'none';
+            }
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        updateSelectedCount();
+    });
+</script>

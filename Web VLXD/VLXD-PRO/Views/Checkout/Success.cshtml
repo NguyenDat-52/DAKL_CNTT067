@@ -1,0 +1,217 @@
+﻿@model VLXD_PRO.Models.DonHang
+
+@{
+    ViewBag.Title = "Đặt Hàng Thành Công - VLXD-PRO";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var thanhToanObj = Model.ThanhToans.FirstOrDefault();
+    string phuongThuc = thanhToanObj != null ? thanhToanObj.PhuongThuc : "Tiền mặt";
+}
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Success Hero Banner -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 text-center p-5 bg-white">
+                <div class="mb-3">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style="width: 90px; height: 90px;">
+                        <i class="fa-solid fa-circle-check display-3"></i>
+                    </div>
+                </div>
+                <h2 class="fw-extrabold text-dark mb-2">ĐẶT HÀNG THÀNH CÔNG!</h2>
+                <p class="text-muted mb-3 fs-5">Cảm ơn quý khách đã tin tưởng và đặt hàng tại <strong>VLXD-PRO</strong>.</p>
+                <div class="d-inline-block bg-light p-3 rounded-3 border">
+                    <span class="text-muted me-2">Mã Đơn Hàng:</span>
+                    <strong class="fs-4 text-danger">#VLXD-DH-@Model.MaDonHang.ToString("D5")</strong>
+                    <span class="badge bg-warning text-dark ms-2">@Model.TrangThai</span>
+                </div>
+            </div>
+
+            <!-- Order Information Details Card -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="card-header bg-vlxd-slate text-white p-3" style="background-color: #1E293B;">
+                    <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-invoice text-warning me-2"></i>THÔNG TIN ĐƠN HÀNG</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="text-muted extra-small d-block">Người Nhận Hàng:</label>
+                            <strong class="text-dark fs-6">@Model.NguoiNhan</strong>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted extra-small d-block">Số Điện Thoại:</label>
+                            <strong class="text-dark fs-6">@Model.SoDienThoaiNhan</strong>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted extra-small d-block">Địa Chỉ Giao Hàng Công Trình:</label>
+                            <strong class="text-dark">@Model.DiaChiGiao</strong>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted extra-small d-block">Thời Gian Đặt Hàng:</label>
+                            <span>@Model.NgayDat.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted extra-small d-block">Phương Thức Thanh Toán:</label>
+                            <span class="badge bg-primary fs-6">@phuongThuc</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.GhiChu))
+                        {
+                            <div class="col-12">
+                                <label class="text-muted extra-small d-block">Ghi Chú Vận Chuyển:</label>
+                                <span class="fst-italic text-dark">"@Model.GhiChu"</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Itemized Order Table -->
+                    <h6 class="fw-bold mb-3">Chi Tiết Vật Tư Trong Đơn</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered table-striped align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Tên Sản Phẩm Vật Liệu</th>
+                                    <th>Đơn Giá</th>
+                                    <th class="text-center">Số Lượng</th>
+                                    <th class="text-end">Thành Tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int stt = 1; }
+                                @foreach (var item in Model.ChiTietDonHangs)
+                                {
+                                    <tr>
+                                        <td>@(stt++)</td>
+                                        <td>
+                                            <strong class="text-dark">@(item.SanPham != null ? item.SanPham.TenSanPham : "Sản phẩm")</strong>
+                                            <span class="badge badge-dvt ms-1">@(!string.IsNullOrEmpty(item.DonViTinh) ? item.DonViTinh : (item.SanPham != null ? item.SanPham.DonViTinh : ""))</span>
+                                        </td>
+                                        <td>@string.Format("{0:N0} đ", item.DonGia)</td>
+                                        <td class="text-center fw-bold">@item.SoLuong</td>
+                                        <td class="text-end fw-bold text-danger">@string.Format("{0:N0} đ", item.ThanhTien)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold fs-5">Tổng Cộng Giá Trị Đơn Hàng:</td>
+                                    <td class="text-end fw-extrabold text-danger fs-5">@string.Format("{0:N0} đ", Model.TongTien)</td>
+                                </tr>
+                                @if (Model.SoTienDatCoc.HasValue && Model.SoTienDatCoc.Value > 0 && Model.SoTienDatCoc.Value < Model.TongTien)
+                                {
+                                    int depositPct = (Model.TongTien > 0) ? (int)Math.Round((Model.SoTienDatCoc.Value / Model.TongTien) * 100m) : 30;
+                                    <tr class="table-warning">
+                                        <td colspan="4" class="text-end fw-bold text-danger">Tiền Cọc Bắt Buộc (@(depositPct)%):</td>
+                                        <td class="text-end fw-extrabold text-danger">@string.Format("{0:N0} đ", Model.SoTienDatCoc.Value)</td>
+                                    </tr>
+                                    <tr class="table-success">
+                                        <td colspan="4" class="text-end fw-bold text-success">Số Tiền Còn Lại Thu Khi Nhận Hàng (COD):</td>
+                                        <td class="text-end fw-extrabold text-success">@string.Format("{0:N0} đ", Model.TongTien - Model.SoTienDatCoc.Value)</td>
+                                    </tr>
+                                }
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Bank Transfer QR Notice if applicable (Full Bank Transfer or Deposit) -->
+                    @if (phuongThuc.Contains("Chuyển khoản") || (Model.SoTienDatCoc.HasValue && Model.SoTienDatCoc.Value > 0 && Model.SoTienDatCoc.Value < Model.TongTien))
+                    {
+                        var cfg = ViewBag.PaymentConfig as VLXD_PRO.Models.CauHinhThanhToan;
+                        string bankName = cfg != null ? cfg.TenNganHang : "MBBank (Ngân Hàng Quân Đội)";
+                        string bankAcc = cfg != null ? cfg.SoTaiKhoan : "0908123456";
+                        string bankOwner = cfg != null ? cfg.ChuTaiKhoan : "CONG TY TNHH VLXD PRO";
+                        string qrImg = (cfg != null && !string.IsNullOrEmpty(cfg.HinhAnhQR)) ? cfg.HinhAnhQR : Url.Content("~/Images/qr-payment-default.png");
+                        string memo = (cfg != null && !string.IsNullOrEmpty(cfg.CuPhapNoiDung))
+                            ? cfg.CuPhapNoiDung.Replace("[MADONHANG]", Model.MaDonHang.ToString()).Replace("[SODIENTHOAI]", Model.SoDienThoaiNhan ?? "")
+                            : "VLXD DH" + Model.MaDonHang;
+                        string note = cfg != null ? cfg.GhiChuHuongDan : "Vui lòng ghi đúng nội dung chuyển khoản để hệ thống tự động xác nhận đơn hàng nhanh chóng.";
+
+                        bool isDepositOrder = Model.SoTienDatCoc.HasValue && Model.SoTienDatCoc.Value > 0 && Model.SoTienDatCoc.Value < Model.TongTien;
+                        decimal transferAmount = isDepositOrder ? Model.SoTienDatCoc.Value : Model.TongTien;
+
+                        <div class="card border-primary rounded-4 shadow-sm mb-4 overflow-hidden">
+                            <div class="card-header bg-primary text-white py-2 px-3 fw-bold d-flex align-items-center justify-content-between">
+                                <span>
+                                    <i class="fa-solid fa-qrcode me-2"></i>
+                                    @(isDepositOrder ? "Hướng Dẫn Chuyển Khoản Tiền Đặt Cọc" : "Hướng Dẫn Thanh Toán Chuyển Khoản QR")
+                                </span>
+                                <span class="badge bg-warning text-dark">
+                                    @(isDepositOrder ? "Chờ chuyển cọc" : "Chờ thanh toán")
+                                </span>
+                            </div>
+                            <div class="card-body p-4 bg-light">
+                                <div class="row align-items-center g-4">
+                                    <div class="col-md-5 text-center">
+                                        <div class="p-3 bg-white rounded-3 border shadow-sm d-inline-block">
+                                            <img src="@qrImg" alt="Mã QR Chuyển Khoản" class="img-fluid rounded" style="max-height: 200px; object-fit: contain;" onerror="this.src='https://placehold.co/200x200/f8fafc/64748b?text=QR+Code';" />
+                                        </div>
+                                        <div class="small text-muted mt-2">
+                                            <i class="fa-solid fa-camera me-1"></i> Quét mã qua App Ngân hàng
+                                        </div>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <p class="small text-muted mb-2">
+                                            @(isDepositOrder ? "Số tiền đặt cọc cần chuyển ngay để kích hoạt giao hàng:" : "Quý khách vui lòng chuyển đúng số tiền thanh toán:")
+                                        </p>
+                                        <div class="fs-4 fw-extrabold text-danger mb-2">
+                                            @string.Format("{0:N0} đ", transferAmount)
+                                        </div>
+                                        @if (isDepositOrder)
+                                        {
+                                            <div class="alert alert-info py-1 px-2 small mb-3 rounded-2">
+                                                <i class="fa-solid fa-truck-ramp-box me-1"></i> Số tiền còn lại: <strong>@string.Format("{0:N0} đ", Model.TongTien - Model.SoTienDatCoc.Value)</strong> sẽ thanh toán COD cho tài xế khi nhận và kiểm tra đủ hàng tại chân công trình.
+                                            </div>
+                                        }
+                                        <ul class="list-unstyled small mb-3">
+                                            <li class="mb-1"><strong>Ngân hàng:</strong> @bankName</li>
+                                            <li class="mb-1"><strong>Số tài khoản:</strong> <span class="font-monospace fw-bold text-danger fs-6">@bankAcc</span></li>
+                                            <li class="mb-1"><strong>Chủ tài khoản:</strong> <span class="text-uppercase fw-bold">@bankOwner</span></li>
+                                            <li class="mb-1"><strong>Nội dung CK:</strong> <code class="fs-6 font-weight-bold bg-white px-2 py-1 border rounded text-primary">@memo</code></li>
+                                        </ul>
+                                        <div class="alert alert-warning py-2 px-3 small mb-3 rounded-3">
+                                            <i class="fa-solid fa-circle-info me-1"></i> @note
+                                        </div>
+                                        <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#confirmPaidModal">
+                                            <i class="fa-solid fa-circle-check"></i>
+                                            <span>Tôi đã chuyển khoản thành công</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Confirmation Modal -->
+                        <div class="modal fade" id="confirmPaidModal" tabindex="-1" aria-labelledby="confirmPaidModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content rounded-4 border-0 shadow">
+                                    <div class="modal-body p-4 text-center">
+                                        <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+                                            <i class="fa-solid fa-circle-check fs-1 text-success"></i>
+                                        </div>
+                                        <h4 class="fw-bold text-dark mb-2">Thanh Toán Thành Công!</h4>
+                                        <p class="text-muted mb-4">
+                                            Hệ thống đã ghi nhận thông báo chuyển khoản của quý khách cho đơn hàng <strong>#VLXD-DH-@Model.MaDonHang.ToString("D5")</strong>.<br />
+                                            Bộ phận kế toán và điều phối VLXD-PRO sẽ đối soát và xử lý xuất kho sớm nhất!
+                                        </p>
+                                        <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 w-100" data-bs-dismiss="modal">
+                                            <i class="fa-solid fa-thumbs-up me-1"></i> Đã Hiểu
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap gap-3 justify-content-center pt-3">
+                        <a href="@Url.Action("Tracking", "Order", new { orderId = Model.MaDonHang })" class="btn btn-vlxd-orange btn-lg px-4">
+                            <i class="fa-solid fa-truck-fast me-2"></i> Theo Dõi Đơn Hàng
+                        </a>
+                        <a href="@Url.Action("Index", "Product")" class="btn btn-outline-dark btn-lg px-4">
+                            <i class="fa-solid fa-boxes-stacked me-2"></i> Tiếp Tục Mua Hàng
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

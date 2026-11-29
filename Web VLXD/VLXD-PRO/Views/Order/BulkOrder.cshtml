@@ -1,0 +1,307 @@
+﻿﻿@model VLXD_PRO.Models.BulkOrderViewModel
+@{
+    ViewBag.Title = "Đặt Hàng Số Lượng Lớn Cho Công Trình - " + Model.ProductName;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb bg-white p-3 rounded-3 shadow-sm border mb-4">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")" class="text-decoration-none text-muted"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Product")" class="text-decoration-none text-muted">Sản phẩm</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Detail", "Product", new { id = Model.ProductId })" class="text-decoration-none text-muted">@Model.ProductName</a></li>
+            <li class="breadcrumb-item active fw-bold text-warning" aria-current="page">Đặt hàng số lượng lớn (Vượt tồn kho)</li>
+        </ol>
+    </nav>
+
+    <!-- Alerts -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i> @Html.Raw(TempData["ErrorMessage"])
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Explanatory Banner -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white;">
+        <div class="card-body p-4 p-md-5">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">
+                        <i class="fa-solid fa-truck-ramp-box me-1"></i> Dịch Vụ Cung Ứng Dự Án & Công Trình
+                    </span>
+                    <h2 class="fw-bold text-white mb-2">Đặt Hàng Số Lượng Lớn (Vượt Tồn Kho Khả Dụng)</h2>
+                    <p class="text-white-50 mb-0 fs-6">
+                        Bạn cần cung ứng vật liệu số lượng lớn cho công trình xây dựng vượt quá số lượng hàng sẵn tại kho? Hãy gửi yêu cầu đặt hàng tại đây, Quản trị viên VLXD-PRO sẽ liên hệ trực tiếp với nhà máy sản xuất để bổ sung đủ nguồn hàng và điều phối xe tải chuyên dụng giao tận chân công trình.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-center d-none d-lg-block">
+                    <i class="fa-solid fa-boxes-packing display-1 text-warning opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("CreateBulkOrder", "Order", FormMethod.Post, new { id = "bulkOrderForm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.ProductId)
+        @Html.HiddenFor(m => m.ConversionId)
+        @Html.HiddenFor(m => m.SelectedUnit)
+        @Html.HiddenFor(m => m.UnitPrice)
+
+        <div class="row g-4">
+            <!-- Left: Product Snapshot -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 20px;">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fa-solid fa-box-open text-warning me-2"></i>Thông Tin Vật Liệu Đặt Hàng
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="text-center mb-3">
+                            <img src="@(string.IsNullOrEmpty(Model.ProductImage) ? "./Content/images/products/no-image.jpg" : Model.ProductImage)"
+                                 alt="@Model.ProductName"
+                                 class="img-fluid rounded-3 border p-2"
+                                 style="max-height: 220px; object-fit: contain;"
+                                 onerror="this.src='https://via.placeholder.com/220?text=VLXD';" />
+                        </div>
+
+                        <span class="badge bg-secondary mb-2">@Model.CategoryName</span>
+                        <h4 class="fw-bold text-dark mb-2">@Model.ProductName</h4>
+
+                        <div class="p-3 bg-light rounded-3 border mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Đơn vị đặt hàng:</span>
+                                <strong class="text-dark">@Model.SelectedUnit</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Đơn giá tham khảo:</span>
+                                <strong class="text-danger fs-6" id="lblUnitPrice">@Model.UnitPrice.ToString("N0") đ / @Model.SelectedUnit</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted small">Tồn kho khả dụng hiện tại:</span>
+                                @if (Model.CurrentStock > 0)
+                                {
+                                    <span class="badge bg-warning text-dark"><i class="fa-solid fa-warehouse me-1"></i>Còn @Model.CurrentStock @Model.BaseUnit</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i>Hết hàng sẵn tại kho</span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Calculation Summary -->
+                        <div class="card border-warning border-1 rounded-3 bg-warning bg-opacity-10 p-3">
+                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-receipt me-1 text-warning"></i>Tạm tính chi phí</h6>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span>Tiền vật liệu (<span id="lblQtyDisplay">@Model.Quantity</span> @Model.SelectedUnit):</span>
+                                <strong id="lblMaterialSubtotal">@Model.EstimatedTotal.ToString("N0") đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span>Cước xe tải vận chuyển:</span>
+                                <strong class="text-danger" id="lblShippingDisplay">@Model.EstimatedShippingFee.ToString("N0") đ</strong>
+                            </div>
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-dark">Tổng tạm tính:</span>
+                                <strong class="text-danger fs-4" id="lblGrandTotalDisplay">@Model.EstimatedGrandTotal.ToString("N0") đ</strong>
+                            </div>
+                            <small class="text-muted mt-2 d-block fst-italic" style="font-size: 0.75rem;">
+                                * Đơn giá đã bao gồm thuế VAT. Cửa hàng có chính sách chiết khấu thêm cho đơn hàng giá trị cao.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Order Details Form -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fa-solid fa-clipboard-list text-warning me-2"></i>Chi Tiết Yêu Cầu Cung Ứng
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        @if (ViewBag.AvailableUnits != null && ((List<string>)ViewBag.AvailableUnits).Count > 1)
+                        {
+                            <div class="mb-4 p-3 bg-light rounded-3 border">
+                                <label class="form-label fw-bold text-dark mb-2">
+                                    <i class="fa-solid fa-scale-balanced text-primary me-1"></i> Chọn đơn vị tính đặt hàng:
+                                </label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (string u in (List<string>)ViewBag.AvailableUnits)
+                                    {
+                                        <a href="@Url.Action("BulkOrder", "Order", new { productId = Model.ProductId, unit = u, quantity = Model.Quantity })"
+                                           class="btn btn-sm fw-bold @(Model.SelectedUnit == u ? "btn-warning text-dark shadow-sm" : "btn-outline-secondary")">
+                                            @u @(u == Model.BaseUnit ? "(Đơn vị gốc)" : "")
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <!-- 1. Quantity Field (Supports Over-Stock) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">
+                                Số lượng cần đặt cho công trình (*):
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <button type="button" class="btn btn-outline-secondary" id="btnDecQty">-</button>
+                                @Html.TextBoxFor(m => m.Quantity, new { @class = "form-control text-center fw-bold text-danger fs-4", id = "txtBulkQty", type = "number", min = "1", max = "1000000" })
+                                <button type="button" class="btn btn-outline-secondary" id="btnIncQty">+</button>
+                                <span class="input-group-text bg-light fw-bold">@Model.SelectedUnit</span>
+                            </div>
+                            <div class="form-text text-muted mt-2">
+                                <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                                Bạn có thể nhập bất kỳ số lượng nào phù hợp quy mô công trình (kể cả vượt quá tồn kho @Model.CurrentStock @Model.BaseUnit).
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Quantity, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <!-- 2. Customer Contact Info -->
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 mt-4 d-flex justify-content-between align-items-center">
+                            <span><i class="fa-solid fa-user text-secondary me-2"></i>Thông Tin Đại Diện / Người Nhận Hàng</span>
+                            @if (ViewBag.IsAutofilled == true)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success small"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Tự động điền từ hồ sơ</span>
+                            }
+                        </h6>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-dark">Họ và tên người nhận / Chỉ huy trưởng (*):</label>
+                                @Html.TextBoxFor(m => m.CustomerName, new { @class = "form-control", placeholder = "Ví dụ: Nguyễn Văn A (Nhà thầu XD)", required = "required" })
+                                @Html.ValidationMessageFor(m => m.CustomerName, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-dark">Số điện thoại liên hệ (*):</label>
+                                @Html.TextBoxFor(m => m.CustomerPhone, new { @class = "form-control phone-input", placeholder = "0908123456", required = "required", maxlength = "10", pattern = "[0-9]{10}", inputmode = "numeric", title = "Số điện thoại phải gồm đúng 10 chữ số (0-9)" })
+                                @Html.ValidationMessageFor(m => m.CustomerPhone, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <!-- 3. Delivery Address & Zone -->
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 mt-4">
+                            <i class="fa-solid fa-truck text-secondary me-2"></i>Địa Điểm Giao Hàng & Công Trình
+                        </h6>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark">Địa chỉ công trình nhận vật liệu (*):</label>
+                            @Html.TextBoxFor(m => m.DeliveryAddress, new { @class = "form-control", placeholder = "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố...", required = "required" })
+                            @Html.ValidationMessageFor(m => m.DeliveryAddress, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark">Khu vực công trình (để tính cước xe tải):</label>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input" type="radio" name="DeliveryZone" id="zoneNoiThanh" value="Nội thành" @(Model.DeliveryZone == "Nội thành" ? "checked" : "") />
+                                        <label class="form-check-label fw-bold text-dark" for="zoneNoiThanh">
+                                            Nội thành TP.HCM
+                                            <small class="d-block text-muted font-weight-normal">Cước 150k (Miễn phí từ 10tr)</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-check p-3 border rounded-3 bg-light">
+                                        <input class="form-check-input" type="radio" name="DeliveryZone" id="zoneNgoaiThanh" value="Ngoại thành" @(Model.DeliveryZone == "Ngoại thành" ? "checked" : "") />
+                                        <label class="form-check-label fw-bold text-dark" for="zoneNgoaiThanh">
+                                            Ngoại thành & Tỉnh lân cận
+                                            <small class="d-block text-muted font-weight-normal">Cước 350k (Giảm còn 150k từ 15tr)</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Date & Project Notes -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-dark">Thời gian mong muốn giao hàng:</label>
+                                @Html.TextBoxFor(m => m.ExpectedDeliveryDate, new { @class = "form-control", placeholder = "Ví dụ: 30/10/2026 hoặc Giao trong 3 ngày tới" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-dark">Ghi chú yêu cầu công trình:</label>
+                                @Html.TextBoxFor(m => m.Notes, new { @class = "form-control", placeholder = "Ví dụ: Cần xe cẩu hạ tầng trệt, đường cấm tải sau 6h..." })
+                            </div>
+                        </div>
+
+                        <!-- Action Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-warning btn-lg fw-bold py-3 shadow-sm text-dark fs-5">
+                                <i class="fa-solid fa-paper-plane me-2"></i> Gửi Yêu Cầu Đặt Hàng Số Lượng Lớn
+                            </button>
+                            <a href="@Url.Action("Detail", "Product", new { id = Model.ProductId })" class="btn btn-outline-secondary py-2">
+                                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại chi tiết sản phẩm
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const unitPrice = @((long)Model.UnitPrice);
+        const txtQty = document.getElementById('txtBulkQty');
+        const btnDec = document.getElementById('btnDecQty');
+        const btnInc = document.getElementById('btnIncQty');
+        const lblQtyDisplay = document.getElementById('lblQtyDisplay');
+        const lblMaterialSubtotal = document.getElementById('lblMaterialSubtotal');
+        const lblShippingDisplay = document.getElementById('lblShippingDisplay');
+        const lblGrandTotalDisplay = document.getElementById('lblGrandTotalDisplay');
+        const zoneRadios = document.querySelectorAll('input[name="DeliveryZone"]');
+
+        function updateTotals() {
+            let qty = parseInt(txtQty.value) || 1;
+            if (qty < 1) qty = 1;
+            txtQty.value = qty;
+            lblQtyDisplay.textContent = qty.toLocaleString('vi-VN');
+
+            let subtotal = qty * unitPrice;
+            lblMaterialSubtotal.textContent = subtotal.toLocaleString('vi-VN') + ' đ';
+
+            let selectedZone = "Nội thành";
+            zoneRadios.forEach(r => { if (r.checked) selectedZone = r.value; });
+
+            let shippingFee = 0;
+            if (selectedZone === "Ngoại thành") {
+                shippingFee = subtotal >= 15000000 ? 150000 : 350000;
+            } else {
+                shippingFee = subtotal >= 10000000 ? 0 : 150000;
+            }
+
+            lblShippingDisplay.textContent = shippingFee > 0 ? (shippingFee.toLocaleString('vi-VN') + ' đ') : 'Miễn phí cước';
+            let grandTotal = subtotal + shippingFee;
+            lblGrandTotalDisplay.textContent = grandTotal.toLocaleString('vi-VN') + ' đ';
+        }
+
+        btnDec.addEventListener('click', function () {
+            let q = parseInt(txtQty.value) || 1;
+            if (q > 1) {
+                txtQty.value = q - 10 > 0 ? q - 10 : 1;
+                updateTotals();
+            }
+        });
+
+        btnInc.addEventListener('click', function () {
+            let q = parseInt(txtQty.value) || 1;
+            txtQty.value = q + 10;
+            updateTotals();
+        });
+
+        txtQty.addEventListener('input', updateTotals);
+        zoneRadios.forEach(r => r.addEventListener('change', updateTotals));
+
+        updateTotals();
+    });
+</script>

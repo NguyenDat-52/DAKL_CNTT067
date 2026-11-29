@@ -1,0 +1,242 @@
+﻿@model IEnumerable<VLXD_PRO.Models.DoiTra>
+@{
+    ViewBag.Title = "Quản Lý Đổi Trả Vật Liệu";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-arrow-rotate-left text-warning me-2"></i>Quản Lý Đổi Trả & Khiếu Nại Vật Liệu
+            </h4>
+            <p class="text-muted small mb-0">Tiếp nhận yêu cầu đổi/trả hàng từ khách hàng, kiểm định vật tư và xử lý hoàn kho/hoàn tiền.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-arrows-rotate me-1"></i> Làm mới
+            </a>
+            <a href="@Url.Action("Index", "OrderManager")" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-cart-flatbed me-1"></i> Đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-warning bg-white h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Chờ xử lý</div>
+                        <h3 class="fw-bold text-warning mb-0 mt-1">@ViewBag.PendingCount</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-circle">
+                        <i class="fa-solid fa-hourglass-half fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-info bg-white h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Đang xử lý / Đã duyệt</div>
+                        <h3 class="fw-bold text-info mb-0 mt-1">@ViewBag.ApprovedCount</h3>
+                    </div>
+                    <div class="bg-info bg-opacity-10 text-info p-3 rounded-circle">
+                        <i class="fa-solid fa-box-archive fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-success bg-white h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Đã hoàn tất</div>
+                        <h3 class="fw-bold text-success mb-0 mt-1">@ViewBag.CompletedCount</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-circle">
+                        <i class="fa-solid fa-circle-check fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-danger bg-white h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold text-uppercase">Từ chối</div>
+                        <h3 class="fw-bold text-danger mb-0 mt-1">@ViewBag.RejectedCount</h3>
+                    </div>
+                    <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-circle">
+                        <i class="fa-solid fa-circle-xmark fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            @Html.Partial("_TimeFilterToolbar")
+            @using (Html.BeginForm("Index", "ReturnManager", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+            {
+                <input type="hidden" name="timeFilter" value="@(ViewBag.TimeFilter ?? "all")" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Tìm kiếm</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" name="search" class="form-control" placeholder="Mã YC, Đơn hàng, Khách hàng, SĐT..." value="@ViewBag.CurrentSearch" />
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Loại yêu cầu</label>
+                    <select name="loaiYeuCau" class="form-select form-select-sm">
+                        <option value="">-- Tất cả loại --</option>
+                        <option value="Đổi hàng" @(ViewBag.CurrentLoaiYeuCau == "Đổi hàng" ? "selected" : "")>Đổi hàng</option>
+                        <option value="Trả hàng" @(ViewBag.CurrentLoaiYeuCau == "Trả hàng" ? "selected" : "")>Trả hàng</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Trạng thái xử lý</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="Chờ xử lý" @(ViewBag.CurrentStatus == "Chờ xử lý" ? "selected" : "")>Chờ xử lý</option>
+                        <option value="Đã duyệt" @(ViewBag.CurrentStatus == "Đã duyệt" ? "selected" : "")>Đã duyệt</option>
+                        <option value="Đang xử lý" @(ViewBag.CurrentStatus == "Đang xử lý" ? "selected" : "")>Đang xử lý</option>
+                        <option value="Hoàn tất" @(ViewBag.CurrentStatus == "Hoàn tất" ? "selected" : "")>Hoàn tất</option>
+                        <option value="Từ chối" @(ViewBag.CurrentStatus == "Từ chối" ? "selected" : "")>Từ chối</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Từ ngày</label>
+                    <input type="date" name="fromDate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Đến ngày</label>
+                    <input type="date" name="toDate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
+                </div>
+                <div class="col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold w-100" title="Lọc dữ liệu">
+                        <i class="fa-solid fa-filter"></i>
+                    </button>
+                    <a href="@Url.Action("Index")" class="btn btn-light btn-sm border" title="Xóa lọc">
+                        <i class="fa-solid fa-xmark"></i>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Table of Return Requests -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-muted">
+                        <th>Mã YC</th>
+                        <th>Đơn hàng</th>
+                        <th>Khách hàng & SĐT</th>
+                        <th>Loại yêu cầu</th>
+                        <th>Vật liệu yêu cầu</th>
+                        <th>Lý do & Phương án</th>
+                        <th>Ngày gửi</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-boxes-packing display-6 text-secondary mb-2 d-block"></i>
+                                Chưa có yêu cầu đổi trả nào theo tiêu chí tìm kiếm.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            string badgeClass = "bg-secondary";
+                            if (item.TrangThai == "Hoàn tất") { badgeClass = "bg-success"; }
+                            else if (item.TrangThai == "Đã duyệt" || item.TrangThai == "Đang xử lý") { badgeClass = "bg-primary"; }
+                            else if (item.TrangThai == "Chờ xử lý" || item.TrangThai == "Chờ duyệt") { badgeClass = "bg-warning text-dark"; }
+                            else if (item.TrangThai == "Từ chối") { badgeClass = "bg-danger"; }
+
+                            <tr>
+                                <td>
+                                    <span class="fw-bold text-dark">#DT@(item.MaDoiTra.ToString("D4"))</span>
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("Detail", "OrderManager", new { id = item.MaDonHang })" class="fw-bold text-decoration-none">
+                                        #@item.MaDonHang
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@(item.KhachHang?.HoTen ?? item.DonHang?.NguoiNhan)</div>
+                                    <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i>@(item.KhachHang?.SoDienThoai ?? item.DonHang?.SoDienThoaiNhan)</div>
+                                </td>
+                                <td>
+                                    @if (item.LoaiYeuCau == "Trả hàng")
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">
+                                            <i class="fa-solid fa-arrow-right-from-bracket me-1"></i>Trả hàng
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">
+                                            <i class="fa-solid fa-arrow-rotate-left me-1"></i>Đổi hàng
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.ChiTietDoiTras != null && item.ChiTietDoiTras.Any())
+                                    {
+                                        <div class="small">
+                                            @foreach (var c in item.ChiTietDoiTras)
+                                            {
+                                                <div>
+                                                    • <span class="fw-bold">@(c.SanPham?.TenSanPham ?? "SP #" + c.MaSanPham)</span>: 
+                                                    <span class="text-danger fw-bold">@c.SoLuong @(c.SanPham?.DonViTinh)</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">Toàn bộ đơn hàng</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold small text-dark">@item.LyDo</div>
+                                    @if (!string.IsNullOrEmpty(item.PhuongAn))
+                                    {
+                                        <div class="small text-muted"><i class="fa-solid fa-hand-holding-hand me-1 text-warning"></i>@item.PhuongAn</div>
+                                    }
+                                </td>
+                                <td class="small text-muted">
+                                    @item.NgayYeuCau.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                                <td>
+                                    <span class="badge @badgeClass px-2 py-1">@item.TrangThai</span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="@Url.Action("Detail", new { id = item.MaDoiTra })" class="btn btn-sm btn-outline-warning fw-bold">
+                                        <i class="fa-solid fa-eye me-1"></i> Xử lý
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

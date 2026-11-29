@@ -1,0 +1,281 @@
+﻿@model VLXD_PRO.Models.SanPham
+@{
+    ViewBag.Title = "Thêm sản phẩm mới";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var categories = ViewBag.Categories as List<VLXD_PRO.Models.DanhMuc> ?? new List<VLXD_PRO.Models.DanhMuc>();
+    var specs = ViewBag.Specs as List<VLXD_PRO.Models.QuyCachKyThuat> ?? new List<VLXD_PRO.Models.QuyCachKyThuat>();
+    var units = ViewBag.Units as List<VLXD_PRO.Models.DonViTinh> ?? new List<VLXD_PRO.Models.DonViTinh>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-11 col-lg-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h4 class="fw-bold mb-0">
+                        <i class="fa-solid fa-plus text-warning me-2"></i>Thêm Sản Phẩm Vật Liệu Xây Dựng
+                    </h4>
+                    <small class="text-white-50">Giá vốn và số lượng tồn kho sẽ tự động hình thành từ phân hệ Quản lý nhập hàng.</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="@Url.Action("Index", "CatalogManager")" class="btn btn-sm btn-outline-light">
+                        <i class="fa-solid fa-tags me-1 text-warning"></i> Danh mục, Quy cách &amp; ĐVT
+                    </a>
+                    <a href="@Url.Action("CreateBatch", "ProductManager")" class="btn btn-sm btn-outline-warning fw-bold">
+                        <i class="fa-solid fa-table-list me-1"></i> Nhập Nhiều SP Hàng Loạt
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                @using (Html.BeginForm("Create", "ProductManager", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.ValidationSummary(true, "", new { @class = "text-danger alert alert-danger p-2 small mb-3" })
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4 vlx-crud-group">
+                            <label class="form-label fw-bold d-flex justify-content-between align-items-center mb-1">
+                                <span>1. Loại sản phẩm (*)</span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="add" data-select-id="catSelect" title="Thêm loại mới"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="edit" data-select-id="catSelect" title="Sửa loại đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="cat" data-action="delete" data-select-id="catSelect" title="Xóa loại đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                </span>
+                            </label>
+                            <select name="MaDanhMuc" id="catSelect" class="form-select vlx-cat-select" data-placeholder="-- Chọn Loại / Danh Mục --" required>
+                                <option value="">-- Chọn Loại / Danh Mục --</option>
+                                @foreach (var c in categories)
+                                {
+                                    <option value="@c.MaDanhMuc" @(Model != null && Model.MaDanhMuc == c.MaDanhMuc ? "selected" : "")>@c.TenDanhMuc</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 vlx-crud-group">
+                            <label class="form-label fw-bold d-flex justify-content-between align-items-center mb-1">
+                                <span>2. Quy cách kỹ thuật</span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="add" data-select-id="specSelect" title="Thêm quy cách mới"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="edit" data-select-id="specSelect" title="Sửa quy cách đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="spec" data-action="delete" data-select-id="specSelect" title="Xóa quy cách đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                </span>
+                            </label>
+                            <select name="MaQuyCach" id="specSelect" class="form-select vlx-spec-select" data-name-target="#hiddenTenQuyCach" data-placeholder="-- Chọn Quy cách (tùy chọn) --">
+                                <option value="">-- Chọn Quy cách (tùy chọn) --</option>
+                                @foreach (var s in specs)
+                                {
+                                    <option value="@s.MaQuyCach" data-id="@s.MaQuyCach" data-cat="@(s.MaDanhMuc ?? 0)" data-name="@s.TenQuyCach" @(Model != null && Model.MaQuyCach == s.MaQuyCach ? "selected" : "")>@s.TenQuyCach</option>
+                                }
+                            </select>
+                            <input type="hidden" name="TenQuyCach" id="hiddenTenQuyCach" value="@(Model != null ? Model.TenQuyCach : "")" />
+                        </div>
+
+                        <div class="col-md-4 vlx-crud-group">
+                            <label class="form-label fw-bold d-flex justify-content-between align-items-center mb-1">
+                                <span>3. Đơn vị tính (*)</span>
+                                <span class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="add" data-select-id="dvtInput" title="Thêm ĐVT mới"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-outline-primary py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="edit" data-select-id="dvtInput" title="Sửa ĐVT đang chọn"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" class="btn btn-outline-danger py-0 px-1 vlx-crud-btn" data-kind="unit" data-action="delete" data-select-id="dvtInput" title="Xóa ĐVT đang chọn"><i class="fa-solid fa-trash"></i></button>
+                                </span>
+                            </label>
+                            <select name="DonViTinh" id="dvtInput" class="form-select fw-bold text-primary vlx-unit-select" data-placeholder="-- Chọn đơn vị tính --" required>
+                                <option value="">-- Chọn đơn vị tính --</option>
+                                @foreach (var u in units)
+                                {
+                                    <option value="@u.TenDonVi" data-id="@u.MaDonVi" @(Model != null && string.Equals(Model.DonViTinh, u.TenDonVi, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@u.TenDonVi</option>
+                                }
+                            </select>
+                            @Html.ValidationMessageFor(m => m.DonViTinh, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            @Html.LabelFor(m => m.TenSanPham, "4. Tên sản phẩm chính thức (*)", new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.TenSanPham, new { @class = "form-control form-control-lg", id = "tenSpInput", placeholder = "Ví dụ: Xi măng Hà Tiên PCB40 (Bao 50kg)", required = "required" })
+                            @Html.ValidationMessageFor(m => m.TenSanPham, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">5. Giá bán niêm yết (VNĐ/ĐVT) (*)</label>
+                            <input type="number" name="giaBan" class="form-control form-control-lg fw-bold text-danger" placeholder="Ví dụ: 95000" min="1000" step="500" required />
+                        </div>
+                    </div>
+
+                    <!-- HÌNH ẢNH SẢN PHẨM -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <label class="form-label fw-bold mb-2">
+                            <i class="fa-solid fa-image text-primary me-1"></i>Hình ảnh sản phẩm vật liệu xây dựng
+                        </label>
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-3 text-center">
+                                <div class="border rounded-3 p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="height: 140px;">
+                                    <img id="imgPreviewCreate" src="./Content/images/products/no-image.jpg" class="img-fluid rounded" style="max-height: 120px; object-fit: contain;" alt="Xem trước" onerror="this.onerror=null;this.src='./Content/images/products/no-image.jpg';" />
+                                </div>
+                                <small class="text-muted d-block mt-1 extra-small">Xem trước ảnh</small>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1"><i class="fa-solid fa-upload me-1 text-success"></i>1. Tải ảnh từ máy tính:</label>
+                                    <input type="file" name="imageFile" id="imageFileInput" class="form-control form-control-sm" accept="image/*" />
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold mb-1"><i class="fa-solid fa-link me-1 text-primary"></i>2. Hoặc dán đường dẫn ảnh:</label>
+                                    @Html.TextBoxFor(m => m.HinhAnh, new { @class = "form-control form-control-sm", id = "txtHinhAnhCreate", placeholder = "./Content/images/products/... hoặc https://..." })
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block mb-1 fw-bold extra-small"><i class="fa-solid fa-wand-magic-sparkles me-1 text-warning"></i>3. Chọn nhanh ảnh mẫu vật liệu:</small>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/xi-mang-ha-tien.jpg">Xi măng Hà Tiên</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/xi-mang-insee.jpg">Xi măng Insee</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/cat-vang.jpg">Cát vàng</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/da-1x2.jpg">Đá 1x2</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/gach-4-lo.jpg">Gạch 4 lỗ</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/thep-hoa-phat-d10.jpg">Thép Hòa Phát</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/son-dulux-ngoai-that.jpg">Sơn Dulux</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/ong-nuoc-pvc.jpg">Ống nhựa PVC</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-preset-img" data-url="./Content/images/products/keo-dan-ong.jpg">Keo dán ống</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BIẾN THỂ SẢN PHẨM (KHÔNG NHẬP GIÁ NHẬP / TỒN KHO BAN ĐẦU) -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">
+                                    <i class="fa-solid fa-layer-group text-warning me-1"></i>Biến Thể Sản Phẩm Theo Kích Cỡ / Màu Sắc (Tùy chọn)
+                                </h6>
+                                <small class="text-muted">Mặc định giá nhập &amp; tồn kho = 0, tự động cập nhật khi lập Phiếu nhập hàng.</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btnAddCreateVariant">
+                                <i class="fa-solid fa-plus me-1"></i>Thêm biến thể
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered bg-white align-middle mb-0" id="createVariantsTable">
+                                <thead class="table-secondary extra-small">
+                                    <tr>
+                                        <th>Tên Biến Thể / Phân Loại</th>
+                                        <th style="width: 170px;">Mã SKU</th>
+                                        <th style="width: 180px;">Giá Bán Riêng (VNĐ)</th>
+                                        <th style="width: 60px;" class="text-center">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @Html.Partial("_RetailConfigSection", Model)
+
+                    <div class="mb-4">
+                        @Html.LabelFor(m => m.MoTa, "Mô tả chi tiết / Tiêu chuẩn kỹ thuật", new { @class = "form-label fw-bold" })
+                        @Html.TextAreaFor(m => m.MoTa, new { @class = "form-control", rows = "3", placeholder = "Nhập phạm vi sử dụng, tiêu chuẩn ISO, mác bê tông, mã màu..." })
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-3 border-top">
+                        <a href="@Url.Action("Index", "ProductManager")" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Hủy &amp; Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-warning fw-bold px-4 btn-lg shadow-sm">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Sản Phẩm
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.Partial("_QuickCatalogModals")
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.VlxCatalogCrud) {
+            window.VlxCatalogCrud.init(@Html.Raw(ViewBag.CatalogJson ?? "{}"));
+        }
+
+        const catSelect = document.getElementById('catSelect');
+        const specSelect = document.getElementById('specSelect');
+        const tenSpInput = document.getElementById('tenSpInput');
+
+        function suggestNameIfEmpty() {
+            if (!tenSpInput || tenSpInput.value.trim()) return;
+            const catName = catSelect && catSelect.selectedIndex > 0 ? catSelect.options[catSelect.selectedIndex].text : '';
+            const optSpec = specSelect && specSelect.selectedIndex > 0 ? specSelect.options[specSelect.selectedIndex] : null;
+            const specName = optSpec && optSpec.dataset && optSpec.dataset.name ? optSpec.dataset.name : '';
+            if (catName) {
+                tenSpInput.placeholder = specName ? ('Ví dụ: ' + catName + ' ' + specName) : ('Ví dụ: ' + catName + ' cao cấp');
+            }
+        }
+
+        if (catSelect) catSelect.addEventListener('change', suggestNameIfEmpty);
+        if (specSelect) specSelect.addEventListener('change', suggestNameIfEmpty);
+
+        const btnAddCreateVariant = document.getElementById('btnAddCreateVariant');
+        if (btnAddCreateVariant) {
+            btnAddCreateVariant.addEventListener('click', function () {
+                const tbody = document.querySelector('#createVariantsTable tbody');
+                const rowCount = tbody.querySelectorAll('tr').length + 1;
+                const basePriceInput = document.querySelector('input[name="giaBan"]');
+                const basePrice = basePriceInput ? (basePriceInput.value || '') : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <input type="text" name="variantNames" class="form-control form-control-sm" placeholder="Ví dụ: Màu trắng / Loại 60x60" required />
+                    </td>
+                    <td>
+                        <input type="text" name="variantSkus" class="form-control form-control-sm" placeholder="SKU-${rowCount}" />
+                    </td>
+                    <td>
+                        <input type="number" name="variantPrices" class="form-control form-control-sm fw-bold text-danger" value="${basePrice}" placeholder="Giá bán..." min="1000" step="500" required />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-cv" title="Xóa dòng">&times;</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                tr.querySelector('.btn-remove-cv').addEventListener('click', function () {
+                    tr.remove();
+                });
+            });
+        }
+
+        const imgFileInput = document.getElementById('imageFileInput');
+        const txtImg = document.getElementById('txtHinhAnhCreate');
+        const imgPreview = document.getElementById('imgPreviewCreate');
+
+        if (imgFileInput && imgPreview) {
+            imgFileInput.addEventListener('change', function () {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) { imgPreview.src = e.target.result; };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+        }
+
+        if (txtImg && imgPreview) {
+            txtImg.addEventListener('input', function () {
+                const val = this.value.trim();
+                imgPreview.src = val ? val : './Content/images/products/no-image.jpg';
+            });
+        }
+
+        document.querySelectorAll('.btn-preset-img').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const url = this.getAttribute('data-url');
+                if (txtImg) txtImg.value = url;
+                if (imgPreview) imgPreview.src = url;
+                if (imgFileInput) imgFileInput.value = '';
+            });
+        });
+    });
+</script>
+}

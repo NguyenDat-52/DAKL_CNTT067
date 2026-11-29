@@ -1,0 +1,312 @@
+﻿ @model VLXD_PRO.Models.DepositSettings
+@{
+    ViewBag.Title = "Cài Đặt Chính Sách Đặt Cọc";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-3">
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 bg-white p-3 rounded-3 shadow-sm border">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-hand-holding-dollar text-warning me-2"></i>Cài Đặt Chính Sách Đặt Cọc Tự Động
+            </h4>
+            <p class="text-muted small mb-0">
+                Thiết lập ngưỡng giá trị đơn hàng tối thiểu và tỷ lệ phần trăm (%) bắt buộc khách hàng phải đặt cọc trước khi giao hàng.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="@Url.Action("Index", "PaymentConfig")" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-qrcode me-1"></i> Cài đặt thanh toán QR
+            </a>
+            <a href="@Url.Action("Index", "OrderManager")" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-cart-flatbed me-1"></i> Quản lý đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert Notifications -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fa-solid fa-circle-check me-2 fs-5"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2 fs-5"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-6">
+                        <i class="fa-solid fa-sliders text-warning me-2"></i>Cấu Hình Bắt Buộc Đặt Cọc Theo Ngưỡng Đơn
+                    </span>
+                    <span id="badgeStatus" class="badge @(Model.IsEnabled ? "bg-success" : "bg-secondary") px-3 py-2">
+                        <i class="fa-solid fa-circle me-1" style="font-size: 0.6rem;"></i>
+                        @(Model.IsEnabled ? "Đang BẬT Chính Sách" : "Đang TẮT Chính Sách")
+                    </span>
+                </div>
+                <div class="card-body p-4 bg-white">
+                    @using (Html.BeginForm("Save", "DepositSettings", FormMethod.Post, new { id = "depositSettingsForm" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+                        <!-- 1. Enable / Disable Toggle -->
+                        <div class="p-3 rounded-3 bg-light border mb-4">
+                            <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0 mb-0">
+                                <div>
+                                    <label class="form-check-label fw-bold text-dark fs-6 d-block" for="switchIsEnabled">
+                                        Kích hoạt bắt buộc đặt cọc cho đơn hàng đạt ngưỡng
+                                    </label>
+                                    <small class="text-muted d-block">
+                                        Khi BẬT, các đơn hàng có tổng giá trị lớn hơn hoặc bằng ngưỡng quy định sẽ tự động kích hoạt bước đặt cọc bắt buộc tại trang Thanh toán.
+                                    </small>
+                                </div>
+                                <input class="form-check-input ms-3 fs-3" type="checkbox" role="switch" id="switchIsEnabled" name="IsEnabled" value="true" @(Model.IsEnabled ? "checked" : "") style="cursor: pointer;" />
+                            </div>
+                        </div>
+
+                        <!-- 2. Min Order Amount -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-money-bill-wave text-success me-2"></i>Ngưỡng tổng tiền đơn hàng tối thiểu phải đặt cọc (VNĐ):</span>
+                                <span class="badge bg-light text-primary border" id="previewMinAmountText">
+                                    @Model.MinOrderAmount.ToString("N0") đ
+                                </span>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light text-muted fw-bold">VNĐ</span>
+                                <input type="text"
+                                       class="form-control fw-bold fs-5 text-danger font-monospace"
+                                       id="txtMinOrderAmount"
+                                       name="MinOrderAmount"
+                                       value="@Model.MinOrderAmount.ToString("0")"
+                                       placeholder="Ví dụ: 5000000"
+                                       autocomplete="off"
+                                       required />
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-amount" data-amount="3000000">3 Triệu</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-amount" data-amount="5000000">5 Triệu</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-amount" data-amount="10000000">10 Triệu</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-amount" data-amount="20000000">20 Triệu</button>
+                                </div>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.MinOrderAmount, "", new { @class = "text-danger small mt-1 d-block fw-bold" })
+                        </div>
+
+                        <!-- 3. Deposit Percent -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
+                                <span><i class="fa-solid fa-percent text-danger me-2"></i>Tỷ lệ phần trăm (%) tiền cọc yêu cầu:</span>
+                                <span class="badge bg-warning text-dark fs-6" id="previewPercentText">@Model.DepositPercent %</span>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <input type="number"
+                                       class="form-control fw-bold fs-5 text-dark"
+                                       id="numDepositPercent"
+                                       name="DepositPercent"
+                                       value="@Model.DepositPercent"
+                                       min="1"
+                                       max="100"
+                                       step="1"
+                                       placeholder="Từ 1 đến 100"
+                                       required />
+                                <span class="input-group-text bg-light fw-bold">%</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <small class="text-muted">
+                                    <i class="fa-solid fa-circle-info me-1"></i>Giá trị hợp lệ từ <strong>1%</strong> đến <strong>100%</strong>.
+                                </small>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-percent" data-percent="10">10%</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-percent" data-percent="20">20%</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-percent" data-percent="30">30%</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-preset-percent" data-percent="50">50%</button>
+                                </div>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.DepositPercent, "", new { @class = "text-danger small mt-1 d-block fw-bold" })
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <div class="small text-muted">
+                                <i class="fa-solid fa-clock-rotate-left me-1"></i>
+                                Lần cập nhật cuối: <strong>@(Model.UpdatedDate.HasValue ? Model.UpdatedDate.Value.ToString("dd/MM/yyyy HH:mm:ss") : "Mặc định hệ thống")</strong>
+                                bởi <strong>@(Model.UpdatedBy ?? "Admin")</strong>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="@Url.Action("Index")" class="btn btn-light border btn-lg px-4">
+                                    <i class="fa-solid fa-arrows-rotate me-1"></i> Đặt lại
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg px-5 fw-bold shadow-sm text-dark" id="btnSaveDepositSettings">
+                                    <i class="fa-solid fa-floppy-disk me-2"></i> Lưu Cài Đặt
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Info & Explanations Sidebar -->
+        <div class="col-lg-4">
+            <!-- Quick Links Card -->
+            <div class="card border-0 shadow-sm rounded-4 bg-white">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-link text-secondary me-2"></i>Liên Kết Nhanh</h6>
+                    <div class="list-group list-group-flush small">
+                        <a href="@Url.Action("Index", "PaymentConfig")" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                            <span><i class="fa-solid fa-qrcode text-success me-2"></i>Cài đặt tài khoản ngân hàng & QR</span>
+                            <i class="fa-solid fa-chevron-right text-muted extra-small"></i>
+                        </a>
+                        <a href="@Url.Action("Index", "OrderManager")" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                            <span><i class="fa-solid fa-cart-flatbed text-primary me-2"></i>Danh sách đơn hàng</span>
+                            <i class="fa-solid fa-chevron-right text-muted extra-small"></i>
+                        </a>
+                        <a href="@Url.Action("Index", "DeliveryManager")" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                            <span><i class="fa-solid fa-truck-ramp-box text-warning me-2"></i>Quản lý giao nhận & điều phối</span>
+                            <i class="fa-solid fa-chevron-right text-muted extra-small"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+    $(document).ready(function () {
+        var txtAmount = $('#txtMinOrderAmount');
+        var numPercent = $('#numDepositPercent');
+        var switchEnable = $('#switchIsEnabled');
+        var previewAmount = $('#previewMinAmountText');
+        var previewPercent = $('#previewPercentText');
+        var badgeStatus = $('#badgeStatus');
+        var simulation = $('#simulationContent');
+
+        // Filter non-digit characters and prevent leading zero
+        txtAmount.on('input keyup paste', function () {
+            var raw = $(this).val();
+            // Remove all non-digits
+            var cleaned = raw.replace(/[^0-9]/g, '');
+            // Strip leading zeros
+            cleaned = cleaned.replace(/^0+/, '');
+            if (cleaned !== raw) {
+                $(this).val(cleaned);
+            }
+            updateSimulation();
+        });
+
+        // Ensure percent is between 1 and 100
+        numPercent.on('input change keyup', function () {
+            var val = parseInt($(this).val(), 10);
+            if (isNaN(val)) return;
+            if (val > 100) $(this).val(100);
+            if (val < 1 && $(this).val() !== '') $(this).val(1);
+            updateSimulation();
+        });
+
+        // Toggle badge on switch change
+        switchEnable.on('change', function () {
+            var isChecked = $(this).is(':checked');
+            if (isChecked) {
+                badgeStatus.removeClass('bg-secondary').addClass('bg-success').html('<i class="fa-solid fa-circle me-1" style="font-size: 0.6rem;"></i> Đang BẬT Chính Sách');
+            } else {
+                badgeStatus.removeClass('bg-success').addClass('bg-secondary').html('<i class="fa-solid fa-circle me-1" style="font-size: 0.6rem;"></i> Đang TẮT Chính Sách');
+            }
+            updateSimulation();
+        });
+
+        // Presets for Amount
+        $('.btn-preset-amount').click(function () {
+            var val = $(this).data('amount');
+            txtAmount.val(val).trigger('input');
+        });
+
+        // Presets for Percent
+        $('.btn-preset-percent').click(function () {
+            var val = $(this).data('percent');
+            numPercent.val(val).trigger('change');
+        });
+
+        function updateSimulation() {
+            var isEnabled = switchEnable.is(':checked');
+            var minAmount = parseFloat(txtAmount.val()) || 0;
+            var percent = parseInt(numPercent.val(), 10) || 0;
+
+            previewAmount.text(minAmount.toLocaleString('vi-VN') + ' đ');
+            previewPercent.text(percent + ' %');
+
+            if (!isEnabled) {
+                simulation.html('<div class="alert alert-secondary py-2 mb-0">' +
+                    '<i class="fa-solid fa-ban me-2 text-danger"></i><strong>Chính sách đang TẮT:</strong> ' +
+                    'Tất cả đơn hàng (bất kể giá trị lớn hay nhỏ) đều được đặt hàng tự do không bắt buộc cọc. ' +
+                    'Khách hàng có thể chọn thanh toán 100% tiền mặt khi nhận hàng (COD).' +
+                    '</div>');
+                return;
+            }
+
+            if (minAmount <= 0) {
+                simulation.html('<div class="text-danger fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Vui lòng nhập ngưỡng giá trị đơn hàng lớn hơn 0 (không bắt đầu bằng số 0).</div>');
+                return;
+            }
+
+            if (percent < 1 || percent > 100) {
+                simulation.html('<div class="text-danger fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Tỷ lệ đặt cọc phải nằm trong khoảng từ 1% đến 100%.</div>');
+                return;
+            }
+
+            // Example simulation with a sample order: minAmount or 10,000,000 whichever is larger
+            var sampleOrder = Math.max(minAmount, 10000000);
+            var sampleDeposit = Math.round(sampleOrder * percent / 100);
+            var sampleCod = sampleOrder - sampleDeposit;
+
+            var html = '<div class="mb-2">' +
+                '<span class="badge bg-success me-1">Quy định hiện tại:</span> ' +
+                'Bắt buộc đặt cọc <strong class="text-danger">' + percent + '%</strong> đối với mọi đơn hàng từ <strong class="text-primary">' + minAmount.toLocaleString('vi-VN') + ' đ</strong> trở lên.' +
+                '</div>' +
+                '<div class="p-2 bg-white rounded border">' +
+                '<div class="fw-bold mb-1"><i class="fa-solid fa-bag-shopping me-1 text-primary"></i>Ví dụ đơn hàng mẫu trị giá ' + sampleOrder.toLocaleString('vi-VN') + ' đ:</div>' +
+                '<ul class="list-unstyled mb-0 ms-3">' +
+                '<li>&bull; Số tiền cọc bắt buộc thanh toán trước: <strong class="text-danger">' + sampleDeposit.toLocaleString('vi-VN') + ' đ</strong> (' + percent + '%)</li>' +
+                '<li>&bull; Số tiền tài xế thu tiền mặt (COD) khi giao hàng: <strong class="text-success">' + sampleCod.toLocaleString('vi-VN') + ' đ</strong></li>' +
+                '</ul>' +
+                '</div>';
+
+            simulation.html(html);
+        }
+
+        // Form submit validation safeguard
+        $('#depositSettingsForm').on('submit', function (e) {
+            var raw = txtAmount.val().trim();
+            if (!raw || raw.startsWith('0') || isNaN(raw) || parseFloat(raw) <= 0) {
+                alert('Vui lòng nhập ngưỡng đơn hàng hợp lệ (số nguyên dương lớn hơn 0 và không bắt đầu bằng số 0).');
+                txtAmount.focus();
+                e.preventDefault();
+                return false;
+            }
+            var p = parseInt(numPercent.val(), 10);
+            if (isNaN(p) || p < 1 || p > 100) {
+                alert('Tỷ lệ phần trăm cọc phải từ 1 đến 100%.');
+                numPercent.focus();
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        updateSimulation();
+    });
+</script>
+}

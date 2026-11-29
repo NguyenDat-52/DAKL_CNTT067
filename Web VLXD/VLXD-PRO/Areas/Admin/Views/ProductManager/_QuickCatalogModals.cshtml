@@ -1,0 +1,529 @@
+﻿@* Shared Inline Quick-CRUD Modals for Loại sản phẩm (DanhMuc), Quy cách kỹ thuật (QuyCachKyThuat) & Đơn vị tính (DonViTinh) *@
+@{
+    var bootstrapJsonUrl = Url.Action("GetCatalogBootstrapJson", "CatalogManager", new { area = "Admin" });
+    var saveCatUrl = Url.Action("SaveCategoryJson", "CatalogManager", new { area = "Admin" });
+    var delCatUrl = Url.Action("DeleteCategoryJson", "CatalogManager", new { area = "Admin" });
+    var saveSpecUrl = Url.Action("SaveSpecJson", "CatalogManager", new { area = "Admin" });
+    var delSpecUrl = Url.Action("DeleteSpecJson", "CatalogManager", new { area = "Admin" });
+    var saveUnitUrl = Url.Action("SaveUnitJson", "CatalogManager", new { area = "Admin" });
+    var delUnitUrl = Url.Action("DeleteUnitJson", "CatalogManager", new { area = "Admin" });
+}
+
+<!-- MODAL QUICK CATEGORY -->
+<div class="modal fade" id="quickCatModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-2">
+                <h6 class="modal-title fw-bold mb-0" id="qCatModalTitle">Thêm Loại Sản Phẩm</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="qCatId" value="0" />
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">Tên loại sản phẩm <span class="text-danger">*</span></label>
+                    <input type="text" id="qCatName" class="form-control form-control-sm" maxlength="100" placeholder="Ví dụ: Gạch ốp lát cao cấp..." />
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-bold small">Mô tả (tùy chọn)</label>
+                    <input type="text" id="qCatDesc" class="form-control form-control-sm" maxlength="300" placeholder="Mô tả ngắn..." />
+                </div>
+                <div id="qCatErr" class="text-danger small mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnSaveQuickCat">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL QUICK SPECIFICATION -->
+<div class="modal fade" id="quickSpecModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 460px;">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-info text-dark py-2">
+                <h6 class="modal-title fw-bold mb-0" id="qSpecModalTitle">Thêm Quy Cách Kỹ Thuật</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="qSpecId" value="0" />
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">Nhóm loại sản phẩm</label>
+                    <select id="qSpecCatId" class="form-select form-select-sm vlx-cat-select-modal">
+                        <option value="">-- Dùng chung cho mọi danh mục --</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">Tên quy cách kỹ thuật <span class="text-danger">*</span></label>
+                    <input type="text" id="qSpecName" class="form-control form-control-sm" maxlength="150" placeholder="Ví dụ: PCB40 - Bao 50 kg, 60x60 cm, Phi 10..." />
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-bold small">Mô tả chi tiết</label>
+                    <input type="text" id="qSpecDesc" class="form-control form-control-sm" maxlength="300" placeholder="Thông số bổ sung..." />
+                </div>
+                <div id="qSpecErr" class="text-danger small mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnSaveQuickSpec">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Quy Cách
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL QUICK UNIT -->
+<div class="modal fade" id="quickUnitModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h6 class="modal-title fw-bold mb-0" id="qUnitModalTitle">Thêm Đơn Vị Tính</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="qUnitId" value="0" />
+                <div class="mb-2">
+                    <label class="form-label fw-bold small">Tên đơn vị tính <span class="text-danger">*</span></label>
+                    <input type="text" id="qUnitName" class="form-control form-control-sm" maxlength="50" placeholder="Ví dụ: pallet, bao 25kg, m..." />
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-bold small">Mô tả (tùy chọn)</label>
+                    <input type="text" id="qUnitDesc" class="form-control form-control-sm" maxlength="200" placeholder="Ghi chú đơn vị..." />
+                </div>
+                <div id="qUnitErr" class="text-danger small mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" id="btnSaveQuickUnit">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Đơn Vị
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.VlxCatalogCrud = (function () {
+        const urls = {
+            bootstrap: '@bootstrapJsonUrl',
+            saveCat: '@saveCatUrl',
+            delCat: '@delCatUrl',
+            saveSpec: '@saveSpecUrl',
+            delSpec: '@delSpecUrl',
+            saveUnit: '@saveUnitUrl',
+            delUnit: '@delUnitUrl'
+        };
+
+        let state = {
+            categories: [],
+            specs: [],
+            units: []
+        };
+        let activeTargetSelect = null;
+        let initialized = false;
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function postForm(url, dataObj) {
+            const body = new URLSearchParams();
+            Object.keys(dataObj).forEach(function (k) {
+                if (dataObj[k] !== undefined && dataObj[k] !== null) {
+                    body.append(k, dataObj[k]);
+                }
+            });
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: body.toString()
+            }).then(function (r) { return r.json(); });
+        }
+
+        function findRowCatId(specSelect) {
+            const row = specSelect.closest('tr, .batch-item-card, form');
+            if (!row) return 0;
+            const catSel = row.querySelector('.vlx-cat-select');
+            return catSel ? (parseInt(catSel.value, 10) || 0) : 0;
+        }
+
+        function renderCategorySelect(sel, preserveValue) {
+            const targetVal = preserveValue !== undefined ? String(preserveValue || '') : String(sel.value || '');
+            const placeholder = sel.getAttribute('data-placeholder') || '-- Chọn loại sản phẩm --';
+            let html = '<option value="">' + escapeHtml(placeholder) + '</option>';
+            state.categories.forEach(function (c) {
+                html += '<option value="' + c.Id + '" data-desc="' + escapeHtml(c.Description) + '">' + escapeHtml(c.Name) + '</option>';
+            });
+            sel.innerHTML = html;
+            if (targetVal) sel.value = targetVal;
+        }
+
+        function renderSpecSelect(sel, preserveValue) {
+            const targetVal = preserveValue !== undefined ? String(preserveValue || '') : String(sel.value || '');
+            const catId = findRowCatId(sel);
+            const placeholder = sel.getAttribute('data-placeholder') || '-- Chọn quy cách kỹ thuật --';
+            let html = '<option value="">' + escapeHtml(placeholder) + '</option>';
+
+            if (catId > 0) {
+                const matched = state.specs.filter(function (s) { return s.CategoryId === catId; });
+                const general = state.specs.filter(function (s) { return !s.CategoryId; });
+                const others = state.specs.filter(function (s) { return s.CategoryId && s.CategoryId !== catId; });
+
+                if (matched.length > 0) {
+                    html += '<optgroup label="Phù hợp theo loại sản phẩm">';
+                    matched.forEach(function (s) {
+                        html += '<option value="' + s.Id + '" data-id="' + s.Id + '" data-cat="' + (s.CategoryId || '') + '" data-name="' + escapeHtml(s.Name) + '" data-desc="' + escapeHtml(s.Description) + '">' + escapeHtml(s.Name) + '</option>';
+                    });
+                    html += '</optgroup>';
+                }
+                if (general.length > 0) {
+                    html += '<optgroup label="Quy cách dùng chung">';
+                    general.forEach(function (s) {
+                        html += '<option value="' + s.Id + '" data-id="' + s.Id + '" data-cat="" data-name="' + escapeHtml(s.Name) + '" data-desc="' + escapeHtml(s.Description) + '">' + escapeHtml(s.Name) + '</option>';
+                    });
+                    html += '</optgroup>';
+                }
+                if (others.length > 0) {
+                    html += '<optgroup label="Quy cách nhóm khác">';
+                    others.forEach(function (s) {
+                        html += '<option value="' + s.Id + '" data-id="' + s.Id + '" data-cat="' + (s.CategoryId || '') + '" data-name="' + escapeHtml(s.Name) + '" data-desc="' + escapeHtml(s.Description) + '">' + escapeHtml(s.Name) + ' (' + escapeHtml(s.CategoryName) + ')</option>';
+                    });
+                    html += '</optgroup>';
+                }
+            } else {
+                state.specs.forEach(function (s) {
+                    const suffix = s.CategoryName && s.CategoryName !== 'Dùng chung' ? ' (' + s.CategoryName + ')' : '';
+                    html += '<option value="' + s.Id + '" data-id="' + s.Id + '" data-cat="' + (s.CategoryId || '') + '" data-name="' + escapeHtml(s.Name) + '" data-desc="' + escapeHtml(s.Description) + '">' + escapeHtml(s.Name + suffix) + '</option>';
+                });
+            }
+
+            sel.innerHTML = html;
+            if (targetVal) sel.value = targetVal;
+            syncSpecHiddenName(sel);
+        }
+
+        function syncSpecHiddenName(sel) {
+            const hiddenSelector = sel.getAttribute('data-name-target');
+            let hidden = null;
+            if (hiddenSelector) {
+                const container = sel.closest('tr, .batch-item-card, form') || document;
+                hidden = container.querySelector(hiddenSelector) || document.querySelector(hiddenSelector);
+            }
+            if (hidden) {
+                const opt = sel.options[sel.selectedIndex];
+                hidden.value = (opt && opt.dataset && opt.dataset.name) ? opt.dataset.name : '';
+            }
+        }
+
+        function renderUnitSelect(sel, preserveValue) {
+            const targetVal = preserveValue !== undefined ? String(preserveValue || '') : String(sel.value || '');
+            const placeholder = sel.getAttribute('data-placeholder') || '-- Chọn ĐVT --';
+            let html = '<option value="">' + escapeHtml(placeholder) + '</option>';
+            state.units.forEach(function (u) {
+                html += '<option value="' + escapeHtml(u.Name) + '" data-id="' + u.Id + '" data-desc="' + escapeHtml(u.Description) + '">' + escapeHtml(u.Name) + '</option>';
+            });
+            // Preserve legacy unit value if not in active table
+            if (targetVal && !state.units.some(function (u) { return u.Name.toLowerCase() === targetVal.toLowerCase(); })) {
+                html += '<option value="' + escapeHtml(targetVal) + '" data-id="0">' + escapeHtml(targetVal) + '</option>';
+            }
+            sel.innerHTML = html;
+            if (targetVal) {
+                const exact = Array.from(sel.options).find(function (o) { return o.value.toLowerCase() === targetVal.toLowerCase(); });
+                if (exact) sel.value = exact.value;
+            }
+        }
+
+        function refreshAll(preferredKind, preferredVal, targetSelectEl) {
+            if (!preferredKind || preferredKind === 'cat') {
+                document.querySelectorAll('.vlx-cat-select').forEach(function (sel) {
+                    const useVal = (targetSelectEl && sel === targetSelectEl && preferredVal !== undefined) ? preferredVal : undefined;
+                    renderCategorySelect(sel, useVal);
+                });
+                const modalCatSel = document.getElementById('qSpecCatId');
+                if (modalCatSel) {
+                    const cur = modalCatSel.value;
+                    renderCategorySelect(modalCatSel, cur);
+                }
+            }
+            if (!preferredKind || preferredKind === 'spec' || preferredKind === 'cat') {
+                document.querySelectorAll('.vlx-spec-select').forEach(function (sel) {
+                    const useVal = (preferredKind === 'spec' && targetSelectEl && sel === targetSelectEl && preferredVal !== undefined) ? preferredVal : undefined;
+                    renderSpecSelect(sel, useVal);
+                });
+            }
+            if (!preferredKind || preferredKind === 'unit') {
+                document.querySelectorAll('.vlx-unit-select').forEach(function (sel) {
+                    const useVal = (targetSelectEl && sel === targetSelectEl && preferredVal !== undefined) ? preferredVal : undefined;
+                    renderUnitSelect(sel, useVal);
+                });
+            }
+        }
+
+        function resolveSelectFromButton(btn) {
+            const selId = btn.getAttribute('data-select-id');
+            if (selId) return document.getElementById(selId);
+            const group = btn.closest('.vlx-crud-group, td, .col-md-6, .col-md-4, .col-md-3');
+            if (group) {
+                const found = group.querySelector('select');
+                if (found) return found;
+            }
+            return null;
+        }
+
+        function openCatModal(mode, btn) {
+            activeTargetSelect = resolveSelectFromButton(btn);
+            const errEl = document.getElementById('qCatErr');
+            errEl.classList.add('d-none');
+
+            if (mode === 'edit') {
+                const id = activeTargetSelect ? (parseInt(activeTargetSelect.value, 10) || 0) : 0;
+                if (!id) {
+                    alert('Vui lòng chọn Loại sản phẩm cần sửa trước.');
+                    return;
+                }
+                const found = state.categories.find(function (c) { return c.Id === id; });
+                document.getElementById('qCatModalTitle').textContent = 'Sửa Loại Sản Phẩm';
+                document.getElementById('qCatId').value = id;
+                document.getElementById('qCatName').value = found ? found.Name : activeTargetSelect.options[activeTargetSelect.selectedIndex].text;
+                document.getElementById('qCatDesc').value = found && found.Description ? found.Description : '';
+            } else {
+                document.getElementById('qCatModalTitle').textContent = 'Thêm Loại Sản Phẩm Mới';
+                document.getElementById('qCatId').value = '0';
+                document.getElementById('qCatName').value = '';
+                document.getElementById('qCatDesc').value = '';
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('quickCatModal')).show();
+        }
+
+        function openSpecModal(mode, btn) {
+            activeTargetSelect = resolveSelectFromButton(btn);
+            const errEl = document.getElementById('qSpecErr');
+            errEl.classList.add('d-none');
+
+            const catModalSel = document.getElementById('qSpecCatId');
+            renderCategorySelect(catModalSel, '');
+
+            if (mode === 'edit') {
+                const id = activeTargetSelect ? (parseInt(activeTargetSelect.value, 10) || 0) : 0;
+                if (!id) {
+                    alert('Vui lòng chọn Quy cách kỹ thuật cần sửa trước.');
+                    return;
+                }
+                const found = state.specs.find(function (s) { return s.Id === id; });
+                document.getElementById('qSpecModalTitle').textContent = 'Sửa Quy Cách Kỹ Thuật';
+                document.getElementById('qSpecId').value = id;
+                catModalSel.value = found && found.CategoryId ? String(found.CategoryId) : '';
+                document.getElementById('qSpecName').value = found ? found.Name : '';
+                document.getElementById('qSpecDesc').value = found && found.Description ? found.Description : '';
+            } else {
+                document.getElementById('qSpecModalTitle').textContent = 'Thêm Quy Cách Kỹ Thuật Mới';
+                document.getElementById('qSpecId').value = '0';
+                const rowCatId = activeTargetSelect ? findRowCatId(activeTargetSelect) : 0;
+                catModalSel.value = rowCatId > 0 ? String(rowCatId) : '';
+                document.getElementById('qSpecName').value = '';
+                document.getElementById('qSpecDesc').value = '';
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('quickSpecModal')).show();
+        }
+
+        function openUnitModal(mode, btn) {
+            activeTargetSelect = resolveSelectFromButton(btn);
+            const errEl = document.getElementById('qUnitErr');
+            errEl.classList.add('d-none');
+
+            if (mode === 'edit') {
+                if (!activeTargetSelect || !activeTargetSelect.value) {
+                    alert('Vui lòng chọn Đơn vị tính cần sửa trước.');
+                    return;
+                }
+                const opt = activeTargetSelect.options[activeTargetSelect.selectedIndex];
+                const id = opt && opt.dataset ? (parseInt(opt.dataset.id, 10) || 0) : 0;
+                if (!id) {
+                    alert('Đơn vị tính này chưa có ID trong danh mục để sửa.');
+                    return;
+                }
+                const found = state.units.find(function (u) { return u.Id === id; });
+                document.getElementById('qUnitModalTitle').textContent = 'Sửa Đơn Vị Tính';
+                document.getElementById('qUnitId').value = id;
+                document.getElementById('qUnitName').value = found ? found.Name : activeTargetSelect.value;
+                document.getElementById('qUnitDesc').value = found && found.Description ? found.Description : '';
+            } else {
+                document.getElementById('qUnitModalTitle').textContent = 'Thêm Đơn Vị Tính Mới';
+                document.getElementById('qUnitId').value = '0';
+                document.getElementById('qUnitName').value = '';
+                document.getElementById('qUnitDesc').value = '';
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('quickUnitModal')).show();
+        }
+
+        function init(initialData) {
+            if (initialData) {
+                state.categories = initialData.categories || [];
+                state.specs = initialData.specs || [];
+                state.units = initialData.units || [];
+            }
+
+            if (initialized) {
+                refreshAll();
+                return;
+            }
+            initialized = true;
+
+            document.addEventListener('change', function (e) {
+                if (e.target.classList.contains('vlx-cat-select')) {
+                    const row = e.target.closest('tr, .batch-item-card, form');
+                    if (row) {
+                        row.querySelectorAll('.vlx-spec-select').forEach(function (specSel) {
+                            renderSpecSelect(specSel);
+                        });
+                    }
+                } else if (e.target.classList.contains('vlx-spec-select')) {
+                    syncSpecHiddenName(e.target);
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.vlx-crud-btn');
+                if (!btn) return;
+                const kind = btn.getAttribute('data-kind');
+                const action = btn.getAttribute('data-action');
+
+                if (action === 'add' || action === 'edit') {
+                    if (kind === 'cat') openCatModal(action, btn);
+                    else if (kind === 'spec') openSpecModal(action, btn);
+                    else if (kind === 'unit') openUnitModal(action, btn);
+                } else if (action === 'delete') {
+                    const sel = resolveSelectFromButton(btn);
+                    if (!sel || !sel.value) {
+                        alert('Vui lòng chọn mục cần xóa trước.');
+                        return;
+                    }
+                    const opt = sel.options[sel.selectedIndex];
+                    const id = kind === 'unit'
+                        ? (opt && opt.dataset ? (parseInt(opt.dataset.id, 10) || 0) : 0)
+                        : (parseInt(sel.value, 10) || 0);
+                    if (!id) {
+                        alert('Không tìm thấy mã mục hợp lệ để xóa.');
+                        return;
+                    }
+                    const label = opt ? opt.text : sel.value;
+                    if (!confirm('Bạn có chắc muốn xóa "' + label + '" khỏi danh mục hệ thống?')) return;
+
+                    const url = kind === 'cat' ? urls.delCat : (kind === 'spec' ? urls.delSpec : urls.delUnit);
+                    postForm(url, { id: id }).then(function (res) {
+                        if (!res.success) {
+                            alert(res.message || 'Không thể xóa mục này.');
+                            return;
+                        }
+                        if (kind === 'cat') state.categories = res.categories || state.categories;
+                        if (kind === 'spec') state.specs = res.specs || state.specs;
+                        if (kind === 'unit') state.units = res.units || state.units;
+                        sel.value = '';
+                        refreshAll(kind, '', sel);
+                    }).catch(function () {
+                        alert('Lỗi kết nối khi xóa danh mục.');
+                    });
+                }
+            });
+
+            document.getElementById('btnSaveQuickCat').addEventListener('click', function () {
+                const id = parseInt(document.getElementById('qCatId').value, 10) || 0;
+                const name = document.getElementById('qCatName').value.trim();
+                const desc = document.getElementById('qCatDesc').value.trim();
+                const errEl = document.getElementById('qCatErr');
+
+                if (!name) {
+                    errEl.textContent = 'Vui lòng nhập tên loại sản phẩm.';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+                postForm(urls.saveCat, { maDanhMuc: id, tenDanhMuc: name, moTa: desc }).then(function (res) {
+                    if (!res.success) {
+                        errEl.textContent = res.message || 'Lỗi lưu loại sản phẩm.';
+                        errEl.classList.remove('d-none');
+                        return;
+                    }
+                    state.categories = res.categories || [];
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('quickCatModal')).hide();
+                    refreshAll('cat', res.item ? res.item.Id : '', activeTargetSelect);
+                    if (activeTargetSelect) activeTargetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }).catch(function () {
+                    errEl.textContent = 'Lỗi kết nối máy chủ.';
+                    errEl.classList.remove('d-none');
+                });
+            });
+
+            document.getElementById('btnSaveQuickSpec').addEventListener('click', function () {
+                const id = parseInt(document.getElementById('qSpecId').value, 10) || 0;
+                const catId = document.getElementById('qSpecCatId').value;
+                const name = document.getElementById('qSpecName').value.trim();
+                const desc = document.getElementById('qSpecDesc').value.trim();
+                const errEl = document.getElementById('qSpecErr');
+
+                if (!name) {
+                    errEl.textContent = 'Vui lòng nhập tên quy cách kỹ thuật.';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+                postForm(urls.saveSpec, { maQuyCach: id, maDanhMuc: catId, tenQuyCach: name, moTa: desc }).then(function (res) {
+                    if (!res.success) {
+                        errEl.textContent = res.message || 'Lỗi lưu quy cách.';
+                        errEl.classList.remove('d-none');
+                        return;
+                    }
+                    state.specs = res.specs || [];
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('quickSpecModal')).hide();
+                    refreshAll('spec', res.item ? res.item.Id : '', activeTargetSelect);
+                    if (activeTargetSelect) activeTargetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }).catch(function () {
+                    errEl.textContent = 'Lỗi kết nối máy chủ.';
+                    errEl.classList.remove('d-none');
+                });
+            });
+
+            document.getElementById('btnSaveQuickUnit').addEventListener('click', function () {
+                const id = parseInt(document.getElementById('qUnitId').value, 10) || 0;
+                const name = document.getElementById('qUnitName').value.trim();
+                const desc = document.getElementById('qUnitDesc').value.trim();
+                const errEl = document.getElementById('qUnitErr');
+
+                if (!name) {
+                    errEl.textContent = 'Vui lòng nhập tên đơn vị tính.';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+                postForm(urls.saveUnit, { maDonVi: id, tenDonVi: name, moTa: desc }).then(function (res) {
+                    if (!res.success) {
+                        errEl.textContent = res.message || 'Lỗi lưu đơn vị tính.';
+                        errEl.classList.remove('d-none');
+                        return;
+                    }
+                    state.units = res.units || [];
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('quickUnitModal')).hide();
+                    refreshAll('unit', res.item ? res.item.Name : '', activeTargetSelect);
+                    if (activeTargetSelect) activeTargetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }).catch(function () {
+                    errEl.textContent = 'Lỗi kết nối máy chủ.';
+                    errEl.classList.remove('d-none');
+                });
+            });
+
+            refreshAll();
+        }
+
+        return {
+            init: init,
+            refreshAll: refreshAll,
+            getUnits: function () { return state.units; },
+            getSpecs: function () { return state.specs; },
+            getCategories: function () { return state.categories; }
+        };
+    })();
+</script>

@@ -1,0 +1,196 @@
+﻿@model List<VLXD_PRO.Models.DonHang>
+@{
+    var kh = ViewBag.KhachHang as VLXD_PRO.Models.KhachHang;
+    decimal totalOrders = ViewBag.TotalOrdersAmount != null ? (decimal)ViewBag.TotalOrdersAmount : 0;
+    decimal totalPaid = ViewBag.TotalPaidAmount != null ? (decimal)ViewBag.TotalPaidAmount : 0;
+    decimal congNo = ViewBag.CongNo != null ? (decimal)ViewBag.CongNo : 0;
+
+    ViewBag.Title = "Lịch sử mua hàng & Công nợ - " + (kh != null ? kh.HoTen : "");
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">
+            <i class="fa-solid fa-user-gear text-warning me-2"></i>Hồ sơ & Công nợ Khách hàng
+        </h3>
+        <p class="text-muted mb-0 small">Khách hàng: <strong>@(kh != null ? kh.HoTen : "")</strong> | SĐT: <strong>@(kh != null ? kh.SoDienThoai : "")</strong> | Email: <strong>@(kh != null ? kh.Email : "")</strong></p>
+    </div>
+    <div>
+        <a href="@Url.Action("Index", "CustomerManager")" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Summary Card & Financial Debt Stats -->
+<div class="card border-0 shadow-sm mb-4 bg-light">
+    <div class="card-body p-4">
+        <div class="row text-center align-items-center">
+            <div class="col-md-3 border-end">
+                <p class="text-muted small mb-1">Tổng đơn hàng:</p>
+                <h4 class="fw-bold text-dark mb-0">@Model.Count đơn</h4>
+                <small class="text-success fw-bold">(@Model.Count(o => o.TrangThai == "Đã giao") đơn đã hoàn tất)</small>
+            </div>
+            <div class="col-md-3 border-end">
+                <p class="text-muted small mb-1">Tổng giá trị đơn hàng:</p>
+                <h4 class="fw-bold text-primary mb-0">@totalOrders.ToString("N0") đ</h4>
+            </div>
+            <div class="col-md-3 border-end">
+                <p class="text-muted small mb-1">Đã thanh toán:</p>
+                <h4 class="fw-bold text-success mb-0">@totalPaid.ToString("N0") đ</h4>
+            </div>
+            <div class="col-md-3">
+                <p class="text-muted small mb-1">CÔNG NỢ CÒN LẠI:</p>
+                @if (congNo > 0)
+                {
+                    <h4 class="fw-bold text-danger mb-0">@congNo.ToString("N0") đ</h4>
+                    <span class="badge bg-danger mt-1">Còn nợ tiền</span>
+                }
+                else
+                {
+                    <h4 class="fw-bold text-success mb-0">0 đ</h4>
+                    <span class="badge bg-success mt-1">Đã thanh toán đủ</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Table & Filter Toolbar -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h6 class="fw-bold text-dark mb-0">
+                <i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Lịch Sử Mua Hàng Của Khách Hàng
+            </h6>
+            <small class="text-muted">Đang hiển thị <strong>@Model.Count</strong> / @(ViewBag.AllOrdersCount ?? Model.Count) đơn hàng</small>
+        </div>
+        <!-- Time Filter Toolbar -->
+        @{
+            string tf = (ViewBag.TimeFilter as string) ?? "all";
+            int khId = kh != null ? kh.MaKhachHang : 0;
+        }
+        <div class="btn-group btn-group-sm shadow-sm" role="group">
+            <a href="@Url.Action("Detail", "CustomerManager", new { id = khId, timeFilter = "all" })" 
+               class="btn @(tf == "all" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary")">
+               <i class="fa-solid fa-list-ul me-1"></i>Tất cả
+            </a>
+            <a href="@Url.Action("Detail", "CustomerManager", new { id = khId, timeFilter = "today" })" 
+               class="btn @(tf == "today" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary")">
+               <i class="fa-solid fa-calendar-day me-1"></i>Hôm nay
+            </a>
+            <a href="@Url.Action("Detail", "CustomerManager", new { id = khId, timeFilter = "yesterday" })" 
+               class="btn @(tf == "yesterday" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary")">
+               <i class="fa-solid fa-calendar-minus me-1"></i>Hôm qua
+            </a>
+            <a href="@Url.Action("Detail", "CustomerManager", new { id = khId, timeFilter = "7days" })" 
+               class="btn @(tf == "7days" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary")">
+               <i class="fa-solid fa-calendar-week me-1"></i>7 ngày qua
+            </a>
+            <a href="@Url.Action("Detail", "CustomerManager", new { id = khId, timeFilter = "thismonth" })" 
+               class="btn @(tf == "thismonth" ? "btn-warning fw-bold text-dark" : "btn-outline-secondary")">
+               <i class="fa-solid fa-calendar me-1"></i>Tháng này
+            </a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Ngày đặt</th>
+                    <th>Người nhận</th>
+                    <th>Địa chỉ giao</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái đơn</th>
+                    <th class="text-end">Thao tác thanh toán</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">Khách hàng chưa phát sinh đơn hàng nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var o in Model)
+                    {
+                        string badgeClass = "bg-secondary";
+                        if (o.TrangThai == "Chờ xác nhận") { badgeClass = "bg-warning text-dark"; }
+                        else if (o.TrangThai == "Đã xác nhận") { badgeClass = "bg-info text-dark"; }
+                        else if (o.TrangThai == "Đang giao") { badgeClass = "bg-primary"; }
+                        else if (o.TrangThai == "Đã giao") { badgeClass = "bg-success"; }
+                        else if (o.TrangThai == "Đã hủy") { badgeClass = "bg-danger"; }
+
+                        <tr>
+                            <td><strong class="text-dark">#@o.MaDonHang</strong></td>
+                            <td><small class="text-muted">@o.NgayDat.ToString("dd/MM/yyyy HH:mm")</small></td>
+                            <td>@o.NguoiNhan</td>
+                            <td><small class="text-truncate d-inline-block" style="max-width: 200px;">@o.DiaChiGiao</small></td>
+                            <td class="text-end fw-bold text-danger">@o.TongTien.ToString("N0") đ</td>
+                            <td class="text-center">
+                                <span class="badge @badgeClass px-2 py-1 fs-6">@o.TrangThai</span>
+                            </td>
+                            <td class="text-end">
+                                <a href="@Url.Action("Detail", "OrderManager", new { id = o.MaDonHang })" class="btn btn-outline-primary btn-sm me-1">
+                                    <i class="fa-solid fa-eye me-1"></i> Xem đơn
+                                </a>
+                                @if (o.TrangThai != "Đã hủy")
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#payModal-@o.MaDonHang">
+                                        <i class="fa-solid fa-money-bill-wave me-1"></i> Ghi nhận TT
+                                    </button>
+
+                                    <!-- Modal Add Payment -->
+                                    <div class="modal fade text-start" id="payModal-@o.MaDonHang" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content border-0 shadow">
+                                                <div class="modal-header bg-success text-white">
+                                                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-money-bill-wave me-2"></i>Ghi Nhận Thanh Toán #@o.MaDonHang</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                @using (Html.BeginForm("AddPaymentRecord", "CustomerManager", FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="maDonHang" value="@o.MaDonHang" />
+                                                    <div class="modal-body p-4">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-bold">Số tiền thanh toán (đ)</label>
+                                                            <input type="number" name="soTien" class="form-control form-control-lg fw-bold text-danger" value="@o.TongTien" min="1000" step="1000" required />
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-bold">Phương thức thanh toán</label>
+                                                            <select name="phuongThuc" class="form-select">
+                                                                <option value="Tiền mặt">Tiền mặt (COD / Trực tiếp)</option>
+                                                                <option value="Chuyển khoản">Chuyển khoản Ngân hàng / QR</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer bg-light">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                                        <button type="submit" class="btn btn-success fw-bold px-4">Lưu Thanh Toán</button>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

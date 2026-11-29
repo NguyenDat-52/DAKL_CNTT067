@@ -1,0 +1,16 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Truy cập bị từ chối";
+}
+
+<div class="container py-5 text-center">
+    <div class="card border-0 shadow-sm p-5 max-w-md mx-auto" style="max-width: 500px; margin: 0 auto;">
+        <i class="fa-solid fa-shield-halved text-danger display-1 mb-3"></i>
+        <h2 class="fw-bold text-dark">403 - Truy cập bị từ chối</h2>
+        <p class="text-muted mb-4">Bạn không có quyền truy cập vào chức năng hoặc khu vực quản trị này. Vui lòng liên hệ Quản trị viên (ADMIN) nếu bạn cho rằng đây là một sự nhầm lẫn.</p>
+        <div>
+            <a href="@Url.Action("Index", "Home")" class="btn btn-warning me-2 fw-bold"><i class="fa-solid fa-house me-1"></i> Trang chủ</a>
+            <a href="@Url.Action("Login", "Account")" class="btn btn-outline-secondary"><i class="fa-solid fa-right-to-bracket me-1"></i> Đổi tài khoản</a>
+        </div>
+    </div>
+</div>

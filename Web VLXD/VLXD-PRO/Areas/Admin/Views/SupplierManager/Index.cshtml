@@ -1,0 +1,141 @@
+﻿@model IEnumerable<VLXD_PRO.Areas.Admin.Controllers.SupplierViewModel>
+@{
+    ViewBag.Title = "Quản Lý Nhà Cung Cấp & Vật Liệu Cung Cấp";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-truck-field text-warning me-2"></i>Quản Lý Nhà Cung Cấp & Vật Liệu
+            </h4>
+            <p class="text-muted small mb-0">Thiết lập hồ sơ nhà sản xuất, đại lý phân phối và danh mục vật liệu xây dựng liên kết.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Create")" class="btn btn-warning fw-bold btn-sm shadow-sm">
+                <i class="fa-solid fa-plus me-1"></i> Lập Nhà Cung Cấp Mới
+            </a>
+            <a href="@Url.Action("Create", "ImportManager")" class="btn btn-outline-success btn-sm">
+                <i class="fa-solid fa-file-invoice me-1"></i> Lập Phiếu Nhập Hàng
+            </a>
+            <a href="@Url.Action("SupplierDebts", "ImportManager")" class="btn btn-outline-primary btn-sm fw-bold">
+                <i class="fa-solid fa-file-invoice-dollar me-1"></i> Công Nợ NCC
+            </a>
+        </div>
+    </div>
+
+    <!-- Search Bar Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            @using (Html.BeginForm("Index", "SupplierManager", FormMethod.Get, new { @class = "row g-2 align-items-center" }))
+            {
+                <div class="col-md-9">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" name="search" class="form-control" placeholder="Tìm kiếm theo tên nhà cung cấp, số điện thoại, email, địa chỉ..." value="@ViewBag.CurrentSearch" />
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold w-100">
+                        <i class="fa-solid fa-filter me-1"></i> Tìm kiếm
+                    </button>
+                    <a href="@Url.Action("Index")" class="btn btn-light btn-sm border" title="Xem tất cả">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Suppliers Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>Mã NCC</th>
+                        <th>Tên Nhà Cung Cấp</th>
+                        <th>Liên Hệ & SĐT</th>
+                        <th>Địa Chỉ</th>
+                        <th class="text-center">Số VL Cung Cấp</th>
+                        <th>Vật Liệu Tiêu Biểu</th>
+                        <th class="text-center">Trạng Thái</th>
+                        <th class="text-end">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model == null || !Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-building-circle-exclamation display-6 text-secondary mb-2 d-block"></i>
+                                Không tìm thấy nhà cung cấp nào.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var s in Model)
+                        {
+                            <tr>
+                                <td><span class="badge bg-light text-dark border fw-bold">#NCC@(s.MaNhaCungCap.ToString("D3"))</span></td>
+                                <td>
+                                    <div class="fw-bold text-dark fs-6">@s.TenNhaCungCap</div>
+                                    <div class="small text-muted">Email: @(string.IsNullOrEmpty(s.Email) ? "Chưa có" : s.Email)</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark"><i class="fa-solid fa-phone text-success me-1"></i>@(string.IsNullOrEmpty(s.SoDienThoai) ? "N/A" : s.SoDienThoai)</div>
+                                </td>
+                                <td class="small text-muted" style="max-width: 200px;">
+                                    <i class="fa-solid fa-location-dot text-danger me-1"></i>@(string.IsNullOrEmpty(s.DiaChi) ? "Chưa cập nhật" : s.DiaChi)
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary fs-7">@s.SoVatLieuCungCap vật liệu</span>
+                                </td>
+                                <td class="small">
+                                    @if (s.DanhSachTenVatLieu.Any())
+                                    {
+                                        foreach (var v in s.DanhSachTenVatLieu)
+                                        {
+                                            <span class="badge bg-light text-dark border me-1 mb-1">@v</span>
+                                        }
+                                        if (s.SoVatLieuCungCap > s.DanhSachTenVatLieu.Count)
+                                        {
+                                            <span class="text-muted extra-small">+@(s.SoVatLieuCungCap - s.DanhSachTenVatLieu.Count) khác</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fst-italic">Chưa liên kết vật liệu</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (s.TrangThai)
+                                    {
+                                        <span class="badge bg-success">Đang hợp tác</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Tạm ngưng</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="@Url.Action("Edit", new { id = s.MaNhaCungCap })" class="btn btn-outline-warning" title="Chỉnh sửa & gắn vật liệu">
+                                            <i class="fa-solid fa-pen-to-square"></i> Sửa
+                                        </a>
+                                        <a href="@Url.Action("Create", "ImportManager", new { supplierId = s.MaNhaCungCap })" class="btn btn-outline-success" title="Lập phiếu nhập với nhà cung cấp này">
+                                            <i class="fa-solid fa-cart-flatbed"></i> Nhập hàng
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
