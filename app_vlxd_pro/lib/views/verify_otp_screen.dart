@@ -75,7 +75,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     }
   }
 
-  void _handleVerifyOtp() {
+  Future<void> _handleVerifyOtp() async {
+    if (_isLoading) return;
+
     final otp = _otpController.text.trim();
     if (otp.length != 6) {
       setState(() {
@@ -89,22 +91,32 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       _errorMessage = null;
     });
 
-    final isValid = OtpService.verifyOtp(widget.email, otp);
-    setState(() => _isLoading = false);
+    try {
+      final cleanEmail = widget.email.trim().toLowerCase();
+      final isValid = await OtpService.verifyOtp(cleanEmail, otp);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
 
-    if (isValid) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ResetPasswordScreen(
-            email: widget.email,
-            otp: otp,
+      if (isValid) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ResetPasswordScreen(
+              email: cleanEmail,
+              otp: otp,
+            ),
           ),
-        ),
-      );
-    } else {
+        );
+      } else {
+        setState(() {
+          _errorMessage = 'Mã OTP không chính xác hoặc đã hết hiệu lực. Vui lòng kiểm tra lại hộp thư.';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = 'Mã OTP không chính xác hoặc đã hết hiệu lực. Vui lòng kiểm tra lại hộp thư.';
+        _isLoading = false;
+        _errorMessage = 'Đã xảy ra lỗi trong quá trình xác thực OTP. Vui lòng thử lại.';
       });
     }
   }

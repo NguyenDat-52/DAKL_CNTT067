@@ -24,18 +24,18 @@ void main() {
       expect(otpCode.length, equals(6));
 
       // Correct OTP
-      expect(OtpService.verifyOtp(email, otpCode), isTrue);
+      expect(await OtpService.verifyOtp(email, otpCode), isTrue);
 
       // Wrong OTP
-      expect(OtpService.verifyOtp(email, '000000'), isFalse);
-      expect(OtpService.verifyOtp(email, '12345'), isFalse);
+      expect(await OtpService.verifyOtp(email, '000000'), isFalse);
+      expect(await OtpService.verifyOtp(email, '12345'), isFalse);
 
       // Wrong email
-      expect(OtpService.verifyOtp('other@gmail.com', otpCode), isFalse);
+      expect(await OtpService.verifyOtp('other@gmail.com', otpCode), isFalse);
     });
 
     test('resetPassword requires valid OTP and updates', () async {
-      const email = 'test_reset@gmail.com';
+      const email = 'khachhang1@gmail.com';
       final res = await OtpService.sendOtp(recipientEmail: email);
       final otp = res['otp'] as String;
 

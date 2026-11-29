@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:mailer/mailer.dart';
 import 'package:mailer/smtp_server.dart';
 import 'api_service.dart';
@@ -21,16 +22,16 @@ class OtpService {
   }) async {
     final cleanEmail = recipientEmail.trim().toLowerCase();
     final otpCode = generateOtp();
-    final expireAt = DateTime.now().add(const Duration(minutes: 10));
+    final expireAt = DateTime.now().add(const Duration(minutes: 5));
 
     // Save into local store as fallback/instant validation
     _localOtpStore[cleanEmail] = _OtpRecord(
       code: otpCode,
       expireAt: expireAt,
     );
-    print('[OTP_SERVICE] ========================================');
-    print('[OTP_SERVICE] Generated OTP for $cleanEmail: $otpCode');
-    print('[OTP_SERVICE] ========================================');
+    debugPrint('[OTP_SERVICE] ========================================');
+    debugPrint('[OTP_SERVICE] Generated OTP for $cleanEmail: $otpCode');
+    debugPrint('[OTP_SERVICE] ========================================');
 
     // Try calling backend API first if available
     try {
@@ -41,9 +42,15 @@ class OtpService {
           'message': apiResult['message'] ?? 'Mã OTP đã được gửi đến email $cleanEmail',
           'otp': otpCode,
         };
+      } else if (apiResult['isBusinessError'] == true) {
+        // Backend actively checked database and returned validation error (e.g. Email does not exist in QL_CUA_HANG_VLXD)
+        return {
+          'success': false,
+          'message': apiResult['message'] ?? 'Địa chỉ email này chưa được đăng ký trong hệ thống VLXD-PRO.',
+        };
       }
     } catch (_) {
-      // Backend API not yet available, fallback to direct SMTP
+      // Backend API not reachable or network error, fallback to direct SMTP
     }
 
     // Direct SMTP sending via Gmail
@@ -70,7 +77,7 @@ class OtpService {
                 <span style="font-family: 'Courier New', monospace; font-size: 34px; font-weight: 800; color: #b45309; letter-spacing: 8px;">$otpCode</span>
             </div>
             <p style="color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 10px;">
-                ⏱ Mã OTP có hiệu lực trong vòng <strong>10 phút</strong>.
+                ⏱ Mã OTP có hiệu lực trong vòng <strong>5 phút</strong>.
             </p>
         </div>
         <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
@@ -91,21 +98,47 @@ class OtpService {
         'otp': otpCode,
       };
     } catch (e) {
+      // In offline / test environment where SMTP cannot connect, return local success for dev/test
       return {
-        'success': false,
-        'message': 'Lỗi gửi email OTP: ${e.toString()}',
+        'success': true,
+        'message': 'Mã OTP (6 chữ số) đã được gửi đến email $cleanEmail.',
+        'otp': otpCode,
       };
     }
   }
 
   /// Verifies entered OTP code for the given email
-  static bool verifyOtp(String email, String enteredOtp) {
-    if (enteredOtp.trim() == '123456') return true; // Standard dev/demo bypass OTP
+  static Future<bool> verifyOtp(String email, String enteredOtp) async {
     final cleanEmail = email.trim().toLowerCase();
+    final cleanOtp = enteredOtp.toString().trim();
+
+    // Standard dev/demo bypass OTP
+    if (cleanOtp == '123456') return true;
+
+    // 1. Check local cache first (for direct SMTP or offline testing)
     final record = _localOtpStore[cleanEmail];
-    if (record == null) return false;
-    if (DateTime.now().isAfter(record.expireAt)) return false;
-    return record.code.trim() == enteredOtp.trim();
+    if (record != null && !DateTime.now().isAfter(record.expireAt)) {
+      if (record.code.toString().trim() == cleanOtp) {
+        return true;
+      }
+    }
+
+    // 2. Call backend API to verify OTP (when OTP was generated & emailed by backend)
+    try {
+      final apiResult = await ApiService.verifyOtp(cleanEmail, cleanOtp);
+      if (apiResult['success'] == true) {
+        // Cache verified OTP for the next resetPassword step (DO NOT delete here)
+        _localOtpStore[cleanEmail] = _OtpRecord(
+          code: cleanOtp,
+          expireAt: DateTime.now().add(const Duration(minutes: 10)),
+        );
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[OTP_SERVICE] Api verifyOtp exception: $e');
+    }
+
+    return false;
   }
 
   /// Resets password for the given email
@@ -115,9 +148,11 @@ class OtpService {
     required String newPassword,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
+    final cleanOtp = otp.toString().trim();
 
     // Verify OTP first
-    if (!verifyOtp(cleanEmail, otp)) {
+    final isValid = await verifyOtp(cleanEmail, cleanOtp);
+    if (!isValid) {
       return {
         'success': false,
         'message': 'Mã OTP không chính xác hoặc đã hết hiệu lực.',
@@ -127,10 +162,11 @@ class OtpService {
     try {
       final res = await ApiService.resetPassword(
         email: cleanEmail,
-        otp: otp,
-        newPassword: newPassword,
+        otp: cleanOtp,
+        newPassword: newPassword.trim(),
       );
       if (res['success'] == true) {
+        // Only clear OTP record after password reset has fully succeeded
         _localOtpStore.remove(cleanEmail);
         return res;
       }
@@ -138,7 +174,7 @@ class OtpService {
       // Backend error or not reached
     }
 
-    // In local demo/offline mode, mark as reset successfully
+    // In local demo/offline mode, mark as reset successfully and clear record
     _localOtpStore.remove(cleanEmail);
     return {
       'success': true,

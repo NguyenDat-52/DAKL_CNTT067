@@ -400,11 +400,20 @@ class ApiService {
       if (response.statusCode == 200) {
         return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       } else {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        return {
-          'success': false,
-          'message': data['Message'] ?? data['message'] ?? 'Lỗi gửi OTP (${response.statusCode})',
-        };
+        try {
+          final data = jsonDecode(utf8.decode(response.bodyBytes));
+          return {
+            'success': false,
+            'isBusinessError': true,
+            'message': data['Message'] ?? data['message'] ?? 'Lỗi gửi OTP (${response.statusCode})',
+          };
+        } catch (_) {
+          return {
+            'success': false,
+            'isBusinessError': false,
+            'message': 'Không thể kết nối đến máy chủ (${response.statusCode})',
+          };
+        }
       }
     } catch (e) {
       return {

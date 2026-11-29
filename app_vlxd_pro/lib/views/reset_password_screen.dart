@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/otp_service.dart';
+import 'login_screen.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
@@ -87,7 +88,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(ctx); // Close dialog
-                    Navigator.pop(context); // Close reset screen back to login
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1565C0),

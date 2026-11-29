@@ -173,7 +173,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Email sẽ được gửi tự động qua hệ thống Gmail SMTP của VLXD-PRO (nguyendat522k5@gmail.com). Mã OTP có hiệu lực trong 10 phút.',
+                        'OTP sẽ được gửi tự động qua hệ thống Gmail của bạn. Mã OTP có hiệu lực trong 5 phút.',
                         style: TextStyle(fontSize: 12, color: Colors.amber.shade900, height: 1.3),
                       ),
                     ),
